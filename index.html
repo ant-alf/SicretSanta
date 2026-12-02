@@ -424,21 +424,24 @@
           for="picker-name-input"
           class="block text-xs uppercase tracking-[0.18em] text-gold-300 font-bold mb-2"
         >
-          1. Inserisci il tuo nome prima di pescare
+          1. Inserisci il tuo Nome e Cognome prima di pescare
         </label>
         <div class="relative flex items-center">
           <input
             id="picker-name-input"
             type="text"
+            list="participants-datalist"
             autocomplete="off"
             autocapitalize="words"
             spellcheck="false"
-            placeholder="Scrivi qui il tuo nome e cognome..."
+            placeholder="Scrivi o scegli Nome e Cognome..."
             class="w-full px-4 py-3 rounded-2xl bg-pine-950/85 border border-gold-400/35 focus:border-gold-300 focus:outline-none focus:ring-2 focus:ring-gold-300/30 text-base sm:text-lg font-semibold text-white placeholder:text-amber-100/40 text-center transition"
           />
+          <datalist id="participants-datalist"></datalist>
         </div>
+        <div id="picker-suggestions" class="hidden mt-2.5 flex flex-wrap items-center justify-center gap-1.5"></div>
         <p id="picker-hint" class="mt-2 text-xs text-amber-100/70">
-          Il pulsante PESCA si attiva dopo aver scritto il tuo nome
+          Inserisci un nome presente nella lista dei partecipanti
         </p>
       </div>
 
@@ -733,7 +736,7 @@
       { id: 7, nome: "Alessandra", cognome: "Avino", ig: "alessandra.avinoo" },
       { id: 8, nome: "Francesco", cognome: "Fabbricatore", ig: "il_fabbry" },
       { id: 9, nome: "Carmela", cognome: "Russo", ig: "carmerusso_" },
-      { id: 10, nome: "Cesare", cognome: "Gaeta", ig: "cesare.gaeta_" },
+      { id: 10, nome: "Cesara", cognome: "Gaeta", ig: "cesare.gaeta_" },
       { id: 11, nome: "Domenico", cognome: "Micari", ig: "domenico_mic" },
       { id: 12, nome: "Emanuele", cognome: "D'Angelo", ig: "emanuele.dang" },
       { id: 13, nome: "Federico", cognome: "Capuano", ig: "_federico.capuano_" },
@@ -757,12 +760,12 @@
       { id: 31, nome: "Gennaro", cognome: "Memoli", ig: "gennaromemoli" },
       { id: 32, nome: "Gennaro", cognome: "Sica", ig: "gens.204" },
       { id: 33, nome: "Alessandro", cognome: "Caruso", ig: "caruso__ale" },
-      { id: 34, nome: "Antonia", cognome: "Gaglione", ig: "_antoniagaglione" },
+      { id: 34, nome: "Antonio", cognome: "Gaglione", ig: "_antoniagaglione" },
       { id: 35, nome: "Simone Pio", cognome: "Mascolo", ig: "simone07.m_" },
       { id: 36, nome: "Don Nirmala", cognome: "Disanayaka", ig: "nd._.nirma" },
       { id: 37, nome: "Luca", cognome: "Castaldi", ig: "castaldil" },
       { id: 38, nome: "Alessandro", cognome: "Altieri", ig: "alessandro.altieri" },
-      { id: 39, nome: "Francesco", cognome: "Spinelli", ig: "spinetfield" },
+      { id: 39, nome: "Franccesco", cognome: "Spinelli", ig: "spinetfield" },
       { id: 40, nome: "Gaia", cognome: "De Vuono", ig: "" },
       { id: 41, nome: "Mariachiara", cognome: "Iandolo", ig: "" },
       { id: 42, nome: "Marisol", cognome: "Cestari", ig: "marisol.sup" },
@@ -797,7 +800,7 @@
       { id: 71, nome: "Giulia", cognome: "Fucci", ig: "giuliaa._.a" },
       { id: 72, nome: "Antonio", cognome: "Menale", ig: "menal_tony" },
       { id: 73, nome: "Francesco", cognome: "Annecchiarico", ig: "_annecchiarico_" },
-      { id: 74, nome: "Liliana", cognome: "Del Duca", ig: "__delduca___" },
+      { id: 74, nome: "Liliana", cognome: "Del Duc", ig: "__delduca___" },
       { id: 75, nome: "Antonia", cognome: "Pizza", ig: "antonia.pizza" },
       { id: 76, nome: "Andreas", cognome: "Pandeli", ig: "_andreas.pandeli_" },
       { id: 77, nome: "Yassin", cognome: "Tahiri", ig: "yoshii_beanie" },
@@ -817,8 +820,6 @@
       { id: 91, nome: "Alessia", cognome: "Terranova", ig: "" },
       { id: 92, nome: "Mario", cognome: "Stanco", ig: "_.mario.stanco._" },
       { id: 93, nome: "Luigi", cognome: "Viggiano", ig: "luigiviggiano_" },
-      { id: 94, nome: "Martina", cognome: "Bozza", ig: "martina_bozza_"},
-      { id: 95, nome: "Christian", cognome: "Robustelli", ig: "christian_robustelli" },
     ];
 
     const STORAGE_KEY = 'secret_santa_pesca_state_v5';
@@ -852,6 +853,8 @@
       btnSubCount: document.getElementById('btn-sub-count'),
       pickerCard: document.getElementById('picker-card'),
       pickerNameInput: document.getElementById('picker-name-input'),
+      participantsDatalist: document.getElementById('participants-datalist'),
+      pickerSuggestions: document.getElementById('picker-suggestions'),
       pickerHint: document.getElementById('picker-hint'),
       pescaBtn: document.getElementById('pesca-btn'),
       statusKicker: document.getElementById('status-kicker'),
@@ -890,82 +893,11 @@
     };
 
     /**
-     * Salva lo stato corrente (rimasti ed estratti con relativo autore della pesca) in localStorage.
-     */
-    function saveState() {
-      try {
-        const payload = {
-          remainingIds: state.remaining.map((p) => p.id),
-          drawnEntries: state.drawn.map((entry) => ({
-            id: entry.person.id,
-            drawnBy: entry.drawnBy || '',
-          })),
-        };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-      } catch (err) {
-        // Ignora eventuali errori di quota o storage non disponibile
-      }
-    }
-
-    /**
-     * Ripristina lo stato salvato in localStorage riallineando la lista partecipanti.
-     */
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed.remainingIds) || !Array.isArray(parsed.drawnEntries)) return;
-
-        const byId = new Map(INITIAL_PARTICIPANTS.map((p) => [p.id, p]));
-        const seen = new Set();
-
-        const restoredDrawn = [];
-        for (const entry of parsed.drawnEntries) {
-          if (entry && byId.has(entry.id) && !seen.has(entry.id)) {
-            seen.add(entry.id);
-            restoredDrawn.push({
-              person: byId.get(entry.id),
-              drawnBy: typeof entry.drawnBy === 'string' ? entry.drawnBy : '',
-            });
-          }
-        }
-
-        const restoredRemaining = [];
-        for (const id of parsed.remainingIds) {
-          if (byId.has(id) && !seen.has(id)) {
-            seen.add(id);
-            restoredRemaining.push(byId.get(id));
-          }
-        }
-
-        for (const p of INITIAL_PARTICIPANTS) {
-          if (!seen.has(p.id)) {
-            restoredRemaining.push(p);
-          }
-        }
-
-        state.remaining = restoredRemaining;
-        state.drawn = restoredDrawn;
-        state.lastRevealed = null;
-      } catch (err) {
-        // In caso di JSON corrotto mantiene lo stato iniziale completo
-      }
-    }
-
-    /**
-     * Formatta Nome e Cognome in modo pulito.
+     * Formatta nome e cognome in una stringa leggibile.
      */
     function formatFullName(person) {
+      if (!person) return '';
       return `${person.nome || ''} ${person.cognome || ''}`.trim();
-    }
-
-    /**
-     * Normalizza un handle Instagram rimuovendo eventuali "@" o spazi superflui.
-     */
-    function normalizeIgHandle(rawIg) {
-      if (!rawIg || typeof rawIg !== 'string') return '';
-      return rawIg.trim().replace(/^@+/, '');
     }
 
     /**
@@ -981,24 +913,146 @@
     }
 
     /**
-     * Aggiorna i messaggi guida in base alla presenza del nome nel campo di testo.
+     * Normalizza una stringa per il confronto (minuscolo, spazi singoli, senza accenti o apostrofi).
+     */
+    function normalizeSearchText(str) {
+      return String(str || '')
+        .trim()
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/['’`]/g, '')
+        .replace(/\s+/g, ' ');
+    }
+
+    /**
+     * Cerca il partecipante corrispondente nella lista ufficiale (INITIAL_PARTICIPANTS).
+     * Riconosce sia "Nome Cognome" sia "Cognome Nome".
+     */
+    function findParticipantByInput(rawInput) {
+      const query = normalizeSearchText(rawInput);
+      if (!query) return null;
+
+      for (const person of INITIAL_PARTICIPANTS) {
+        const nome = normalizeSearchText(person.nome);
+        const cognome = normalizeSearchText(person.cognome);
+        const fullDirect = `${nome} ${cognome}`.trim();
+        const fullReverse = `${cognome} ${nome}`.trim();
+
+        if (query === fullDirect || (fullReverse && query === fullReverse)) {
+          return person;
+        }
+      }
+      return null;
+    }
+
+    /**
+     * Popola il datalist nativo con i nomi univoci dei partecipanti in ordine alfabetico.
+     */
+    function populateParticipantsDatalist() {
+      if (!dom.participantsDatalist) return;
+      const uniqueNames = Array.from(
+        new Set(INITIAL_PARTICIPANTS.map((p) => formatFullName(p)))
+      ).sort((a, b) => a.localeCompare(b, 'it'));
+
+      dom.participantsDatalist.innerHTML = uniqueNames
+        .map((name) => `<option value="${escapeHtml(name)}"></option>`)
+        .join('');
+    }
+
+    /**
+     * Mostra suggerimenti cliccabili rapidi mentre si digita il nome (utile su touch/iPad).
+     */
+    function renderPickerSuggestions(trimmedInput, matchedPerson) {
+      if (matchedPerson) {
+        dom.pickerSuggestions.classList.add('hidden');
+        dom.pickerSuggestions.innerHTML = '';
+        return;
+      }
+
+      const query = normalizeSearchText(trimmedInput);
+      if (query.length < 2) {
+        dom.pickerSuggestions.classList.add('hidden');
+        dom.pickerSuggestions.innerHTML = '';
+        return;
+      }
+
+      const seen = new Set();
+      const startsWithMatches = [];
+      const containsMatches = [];
+
+      for (const person of INITIAL_PARTICIPANTS) {
+        const fullName = formatFullName(person);
+        const normDirect = normalizeSearchText(fullName);
+        if (seen.has(normDirect)) continue;
+
+        const normReverse = normalizeSearchText(`${person.cognome || ''} ${person.nome || ''}`);
+        if (normDirect.startsWith(query) || normReverse.startsWith(query)) {
+          seen.add(normDirect);
+          startsWithMatches.push(fullName);
+        } else if (normDirect.includes(query) || normReverse.includes(query)) {
+          seen.add(normDirect);
+          containsMatches.push(fullName);
+        }
+      }
+
+      const suggestions = [...startsWithMatches, ...containsMatches].slice(0, 5);
+      if (suggestions.length === 0) {
+        dom.pickerSuggestions.classList.add('hidden');
+        dom.pickerSuggestions.innerHTML = '';
+        return;
+      }
+
+      dom.pickerSuggestions.innerHTML = suggestions
+        .map(
+          (name) => `
+            <button
+              type="button"
+              data-participant-name="${escapeHtml(name)}"
+              class="px-3 py-1.5 rounded-full bg-pine-950/85 hover:bg-pine-700 active:scale-95 border border-gold-400/35 text-xs font-semibold text-gold-200 transition cursor-pointer"
+            >
+              ${escapeHtml(name)}
+            </button>
+          `
+        )
+        .join('');
+      dom.pickerSuggestions.classList.remove('hidden');
+    }
+
+    /**
+     * Aggiorna i messaggi guida e i suggerimenti in base alla verifica del nome inserito.
      */
     function syncPickerInputState() {
-      const pickerName = dom.pickerNameInput.value.trim();
+      const trimmed = dom.pickerNameInput.value.trim();
+      const matched = findParticipantByInput(trimmed);
       const rem = state.remaining.length;
 
-      dom.pickerCard.classList.remove('border-crimson-500');
+      dom.pickerCard.classList.remove('border-crimson-500', 'border-emerald-400/70');
       dom.pickerCard.classList.add('border-gold-400/35');
 
-      if (rem === 0 || state.isSpinning) return;
+      if (rem === 0 || state.isSpinning) {
+        dom.pickerSuggestions.classList.add('hidden');
+        dom.pickerSuggestions.innerHTML = '';
+        return;
+      }
 
-      if (pickerName.length > 0) {
-        dom.pickerHint.textContent = `Pronto, ${pickerName}! Tocca il cerchio per pescare`;
+      renderPickerSuggestions(trimmed, matched);
+
+      if (matched) {
+        const canonicalName = formatFullName(matched);
+        dom.pickerCard.classList.remove('border-gold-400/35');
+        dom.pickerCard.classList.add('border-emerald-400/70');
+        dom.pickerHint.textContent = `Partecipante verificato: ${canonicalName}`;
         dom.pickerHint.className = 'mt-2 text-xs text-emerald-300 font-semibold';
-        dom.statusKicker.textContent = `Turno di ${pickerName}`;
+        dom.statusKicker.textContent = `Turno di ${canonicalName}`;
         dom.rollingReadout.textContent = 'Tocca il cerchio per pescare';
+      } else if (trimmed.length > 0) {
+        dom.pickerHint.textContent = 'Nome non ancora riconosciuto: scegli dai suggerimenti o scrivi Nome e Cognome';
+        dom.pickerHint.className = 'mt-2 text-xs text-amber-300 font-medium';
+        dom.statusKicker.textContent = 'Verifica partecipante';
+        dom.rollingReadout.textContent = 'Inserisci un nome in lista';
       } else {
-        dom.pickerHint.textContent = 'Il pulsante PESCA si attiva dopo aver scritto il tuo nome';
+        dom.pickerHint.textContent = 'Inserisci un nome presente nella lista dei partecipanti';
         dom.pickerHint.className = 'mt-2 text-xs text-amber-100/70';
         dom.statusKicker.textContent = 'In attesa del tuo nome';
         dom.rollingReadout.textContent = 'Scrivi il tuo nome qui sopra';
@@ -1006,12 +1060,95 @@
     }
 
     /**
-     * Avvia o riavvia il timer di 20 secondi per nascondere la scheda dell'ultimo estratto.
+     * Salva lo stato corrente nel localStorage in modo da non perdere i dati ricaricando la pagina.
+     */
+    function saveState() {
+      try {
+        const payload = {
+          remainingIds: state.remaining.map((p) => p.id),
+          drawnEntries: state.drawn.map((entry) => ({
+            id: entry.person.id,
+            drawnBy: entry.drawnBy,
+          })),
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (err) {
+        console.warn('Impossibile salvare lo stato localmente:', err);
+      }
+    }
+
+    /**
+     * Ripristina lo stato dal localStorage se presente e coerente con la lista iniziale.
+     */
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.remainingIds) || !Array.isArray(parsed.drawnEntries)) {
+          return;
+        }
+
+        const participantMap = new Map(INITIAL_PARTICIPANTS.map((p) => [p.id, p]));
+        const restoredDrawn = [];
+        const drawnIdSet = new Set();
+
+        for (const item of parsed.drawnEntries) {
+          const person = participantMap.get(item && item.id);
+          if (person && !drawnIdSet.has(person.id)) {
+            drawnIdSet.add(person.id);
+            restoredDrawn.push({
+              person,
+              drawnBy: typeof item.drawnBy === 'string' && item.drawnBy.trim() ? item.drawnBy.trim() : 'Anonimo',
+            });
+          }
+        }
+
+        const restoredRemaining = INITIAL_PARTICIPANTS.filter((p) => !drawnIdSet.has(p.id));
+        state.drawn = restoredDrawn;
+        state.remaining = restoredRemaining;
+        state.lastRevealed = null;
+      } catch (err) {
+        console.warn('Impossibile caricare lo stato salvato:', err);
+      }
+    }
+
+    /**
+     * Genera l'HTML del badge Instagram (link cliccabile se presente, oppure etichetta neutra).
+     */
+    function renderInstagramBadge(igTag, compact = false) {
+      const cleanTag = (igTag || '').trim().replace(/^@+/, '');
+      if (!cleanTag) {
+        return `<span class="inline-flex items-center gap-1.5 text-xs text-amber-100/45 italic">Nessun tag Instagram</span>`;
+      }
+
+      const url = `https://www.instagram.com/${encodeURIComponent(cleanTag)}/`;
+      const sizeClasses = compact ? 'px-2.5 py-1 text-xs' : 'px-3.5 py-1.5 text-sm';
+
+      return `
+        <a
+          href="${url}"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1.5 ${sizeClasses} rounded-full bg-pine-950/80 hover:bg-pine-700 border border-gold-400/35 text-gold-200 hover:text-white font-semibold transition"
+        >
+          <svg class="w-3.5 h-3.5 text-gold-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+            <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+            <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+          </svg>
+          <span>@${escapeHtml(cleanTag)}</span>
+        </a>
+      `;
+    }
+
+    /**
+     * Nasconde automaticamente la card del risultato dopo 20 secondi per preservare la riservatezza.
      */
     function scheduleRevealHide() {
       if (revealHideTimer) {
         clearTimeout(revealHideTimer);
-        revealHideTimer = null;
       }
       revealHideTimer = setTimeout(() => {
         state.lastRevealed = null;
@@ -1021,7 +1158,7 @@
     }
 
     /**
-     * Aggiorna tutti i contatori, badge, stato del pulsante PESCA e scheda ultimo estratto.
+     * Aggiorna tutti i contatori, i testi e lo stato visivo dell'interfaccia.
      */
     function updateUI() {
       const total = INITIAL_PARTICIPANTS.length;
@@ -1033,74 +1170,85 @@
       dom.drawnCountPill.textContent = String(drw);
       dom.tabDrawnCount.textContent = String(drw);
       dom.tabRemainingCount.textContent = String(rem);
+      dom.downloadCsvBtn.disabled = drw === 0;
 
       if (rem === 0) {
-        dom.btnSubCount.textContent = 'Esauriti';
         dom.pescaBtn.disabled = true;
         dom.pickerNameInput.disabled = true;
-        dom.statusKicker.textContent = 'Sorteggio completato';
-        dom.rollingReadout.textContent = 'Nessun nome rimasto';
+        dom.pickerCard.classList.add('opacity-55', 'pointer-events-none');
+        dom.btnSubCount.textContent = '0 disponibili';
+        dom.statusKicker.textContent = 'Estrazione completata';
+        dom.rollingReadout.textContent = 'Tutti i partecipanti sono stati pescati';
         dom.completedBanner.classList.remove('hidden');
       } else {
-        dom.btnSubCount.textContent = rem === 1 ? '1 disponibile' : `${rem} disponibili`;
         dom.pescaBtn.disabled = state.isSpinning;
         dom.pickerNameInput.disabled = state.isSpinning;
+        dom.pickerCard.classList.remove('opacity-55', 'pointer-events-none');
+        dom.btnSubCount.textContent = `${rem} ${rem === 1 ? 'disponibile' : 'disponibili'}`;
         dom.completedBanner.classList.add('hidden');
+
         if (!state.isSpinning) {
           syncPickerInputState();
         }
       }
 
-      if (state.lastRevealed && state.lastRevealed.person) {
+      if (state.lastRevealed && !state.isSpinning) {
         const { person, drawnBy } = state.lastRevealed;
-        const cleanIg = normalizeIgHandle(person.ig);
-        const fullName = formatFullName(person);
-
-        dom.currentDrawnName.textContent = fullName;
-        dom.currentDrawnBy.innerHTML = `Pescato da: <strong class="text-gold-200">${escapeHtml(drawnBy || '—')}</strong>`;
-
-        if (cleanIg) {
-          const igUrl = `https://www.instagram.com/${encodeURIComponent(cleanIg)}/`;
-          dom.currentDrawnIg.innerHTML = `
-            <a
-              href="${igUrl}"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-pine-950/75 hover:bg-pine-950 border border-gold-300/40 text-gold-200 font-semibold text-xs sm:text-sm transition"
-            >
-              <span>@${escapeHtml(cleanIg)}</span>
-            </a>
-          `;
-        } else {
-          dom.currentDrawnIg.innerHTML = `
-            <span class="inline-flex items-center px-3 py-1 rounded-full bg-pine-950/70 border border-amber-100/15 text-xs text-amber-100/60">
-              Instagram non presente
-            </span>
-          `;
-        }
         dom.currentDrawnCard.classList.remove('hidden');
+        dom.currentDrawnName.textContent = formatFullName(person);
+        dom.currentDrawnIg.innerHTML = renderInstagramBadge(person.ig, false);
+        dom.currentDrawnBy.innerHTML = `Pescato da: <strong class="text-gold-200">${escapeHtml(drawnBy)}</strong>`;
       } else {
         dom.currentDrawnCard.classList.add('hidden');
-        dom.currentDrawnName.textContent = '—';
-        dom.currentDrawnIg.innerHTML = '';
-        dom.currentDrawnBy.innerHTML = 'Pescato da: <strong class="text-gold-200">—</strong>';
       }
     }
 
     /**
-     * Avvia l'estrazione casuale dopo aver verificato che sia stato inserito il nome di chi pesca.
+     * Avvia l'estrazione casuale verificando che:
+     * 1) Il nome inserito appartenga alla lista ufficiale dei partecipanti;
+     * 2) La persona inserita non possa pescare sé stessa.
      */
     function handlePescaClick() {
       if (state.isSpinning || state.remaining.length === 0) return;
 
-      const pickerName = dom.pickerNameInput.value.trim();
-      if (!pickerName) {
-        dom.pickerCard.classList.remove('animate-nudge', 'border-gold-400/35');
+      const rawInput = dom.pickerNameInput.value.trim();
+      if (!rawInput) {
+        dom.pickerCard.classList.remove('animate-nudge', 'border-gold-400/35', 'border-emerald-400/70');
         void dom.pickerCard.offsetWidth;
         dom.pickerCard.classList.add('border-crimson-500', 'animate-nudge');
-        dom.pickerHint.textContent = 'Inserisci prima il tuo nome per poter pescare!';
+        dom.pickerHint.textContent = 'Inserisci prima il tuo Nome e Cognome per poter pescare!';
         dom.pickerHint.className = 'mt-2 text-xs text-rose-300 font-bold';
         dom.pickerNameInput.focus();
+        return;
+      }
+
+      const pickerPerson = findParticipantByInput(rawInput);
+      if (!pickerPerson) {
+        dom.pickerCard.classList.remove('animate-nudge', 'border-gold-400/35', 'border-emerald-400/70');
+        void dom.pickerCard.offsetWidth;
+        dom.pickerCard.classList.add('border-crimson-500', 'animate-nudge');
+        dom.pickerHint.textContent = `"${rawInput}" non è presente nella lista dei partecipanti! Controlla Nome e Cognome.`;
+        dom.pickerHint.className = 'mt-2 text-xs text-rose-300 font-bold';
+        dom.pickerNameInput.focus();
+        return;
+      }
+
+      const pickerCanonicalName = formatFullName(pickerPerson);
+      const normalizedPickerName = normalizeSearchText(pickerCanonicalName);
+
+      // Esclude il partecipante stesso dai candidati estraibili (per ID e per nome completo)
+      const eligibleCandidates = state.remaining.filter(
+        (p) =>
+          p.id !== pickerPerson.id &&
+          normalizeSearchText(formatFullName(p)) !== normalizedPickerName
+      );
+
+      if (eligibleCandidates.length === 0) {
+        dom.pickerCard.classList.remove('animate-nudge', 'border-gold-400/35', 'border-emerald-400/70');
+        void dom.pickerCard.offsetWidth;
+        dom.pickerCard.classList.add('border-crimson-500', 'animate-nudge');
+        dom.pickerHint.textContent = `L'unico biglietto rimasto nel cappello appartiene a ${pickerCanonicalName}: impossibile auto-pescarsi!`;
+        dom.pickerHint.className = 'mt-2 text-xs text-rose-300 font-bold';
         return;
       }
 
@@ -1109,14 +1257,16 @@
         revealHideTimer = null;
       }
 
+      dom.pickerSuggestions.classList.add('hidden');
+      dom.pickerSuggestions.innerHTML = '';
+
       state.isSpinning = true;
       dom.pescaBtn.disabled = true;
       dom.pickerNameInput.disabled = true;
       dom.pescaBtn.classList.add('is-rolling');
-      dom.statusKicker.textContent = `${pickerName} sta pescando...`;
+      dom.statusKicker.textContent = `${pickerCanonicalName} sta pescando...`;
 
-      const winnerIndex = Math.floor(Math.random() * state.remaining.length);
-      const winner = state.remaining[winnerIndex];
+      const winner = eligibleCandidates[Math.floor(Math.random() * eligibleCandidates.length)];
 
       const totalSteps = 16;
       let step = 0;
@@ -1125,7 +1275,7 @@
       function spinTick() {
         try {
           const previewPerson =
-            state.remaining[Math.floor(Math.random() * state.remaining.length)] || winner;
+            eligibleCandidates[Math.floor(Math.random() * eligibleCandidates.length)] || winner;
           dom.rollingReadout.textContent = formatFullName(previewPerson);
 
           step += 1;
@@ -1133,10 +1283,10 @@
             delay = Math.round(delay * 1.07);
             setTimeout(spinTick, delay);
           } else {
-            finalizeExtraction(winnerIndex, winner, pickerName);
+            finalizeExtraction(winner, pickerCanonicalName);
           }
         } catch (err) {
-          finalizeExtraction(winnerIndex, winner, pickerName);
+          finalizeExtraction(winner, pickerCanonicalName);
         }
       }
 
@@ -1147,8 +1297,11 @@
      * Completa l'estrazione: rimuove il partecipante dalla lista dei rimasti,
      * registra chi lo ha pescato, svuota il campo di inserimento e avvia il timer di 20 secondi.
      */
-    function finalizeExtraction(winnerIndex, winner, pickerName) {
-      state.remaining.splice(winnerIndex, 1);
+    function finalizeExtraction(winner, pickerName) {
+      const currentIdx = state.remaining.findIndex((p) => p.id === winner.id);
+      if (currentIdx !== -1) {
+        state.remaining.splice(currentIdx, 1);
+      }
       const entry = { person: winner, drawnBy: pickerName };
       state.drawn.push(entry);
       state.lastRevealed = entry;
@@ -1166,207 +1319,36 @@
     }
 
     /**
-     * Apre la finestra di autenticazione per visualizzare l'elenco degli estratti.
-     */
-    function openDrawnAuthModal() {
-      dom.drawnPasswordInput.value = '';
-      dom.drawnPasswordInput.classList.remove('border-crimson-500', 'border-emerald-400');
-      dom.drawnPasswordInput.classList.add('border-gold-400/35');
-      dom.drawnPasswordHint.textContent = "Inserisci la password per accedere all'elenco";
-      dom.drawnPasswordHint.className = 'mt-1.5 text-xs text-amber-100/65 text-center';
-      dom.confirmDrawnAuthBtn.disabled = true;
-
-      dom.drawnAuthModal.classList.remove('hidden');
-      dom.drawnAuthModal.classList.add('flex');
-      setTimeout(() => dom.drawnPasswordInput.focus(), 50);
-    }
-
-    function closeDrawnAuthModal() {
-      dom.drawnPasswordInput.value = '';
-      dom.drawnAuthModal.classList.add('hidden');
-      dom.drawnAuthModal.classList.remove('flex');
-    }
-
-    function submitDrawnAuth() {
-      const entered = dom.drawnPasswordInput.value.trim().toLowerCase();
-      if (entered === 'michele') {
-        state.isDrawnUnlocked = true;
-        closeDrawnAuthModal();
-        openListModal('drawn');
-        return;
-      }
-
-      dom.drawnPasswordInput.classList.remove('animate-nudge');
-      void dom.drawnPasswordInput.offsetWidth;
-      dom.drawnPasswordInput.classList.add('border-crimson-500', 'animate-nudge');
-      dom.drawnPasswordHint.textContent = 'Password errata: riprova';
-      dom.drawnPasswordHint.className = 'mt-1.5 text-xs text-rose-300 font-bold text-center';
-      dom.drawnPasswordInput.focus();
-      dom.drawnPasswordInput.select();
-    }
-
-    /**
-     * Apre il drawer laterale sulla scheda richiesta ('drawn' o 'remaining').
-     * Se viene richiesta la scheda 'drawn' e non è stata ancora sbloccata, chiede la password.
-     */
-    function openListModal(tab) {
-      if (tab === 'drawn' && !state.isDrawnUnlocked) {
-        openDrawnAuthModal();
-        return;
-      }
-      state.activeTab = tab;
-      syncTabStyles();
-      renderListModal();
-      dom.listModal.classList.remove('hidden');
-      dom.listModal.classList.add('flex');
-    }
-
-    function closeListModal() {
-      state.isDrawnUnlocked = false;
-      dom.listModal.classList.add('hidden');
-      dom.listModal.classList.remove('flex');
-    }
-
-    function syncTabStyles() {
-      const isDrawn = state.activeTab === 'drawn';
-      dom.tabDrawnBtn.className = isDrawn
-        ? 'py-2 px-3 rounded-xl text-xs sm:text-sm font-bold bg-crimson-700 text-white shadow transition cursor-pointer'
-        : 'py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold text-amber-100/75 hover:text-white transition cursor-pointer';
-
-      dom.tabRemainingBtn.className = !isDrawn
-        ? 'py-2 px-3 rounded-xl text-xs sm:text-sm font-bold bg-pine-700 text-gold-200 shadow transition cursor-pointer'
-        : 'py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold text-amber-100/75 hover:text-white transition cursor-pointer';
-
-      if (isDrawn) {
-        dom.drawnActionsBar.classList.remove('hidden');
-        dom.drawnActionsBar.classList.add('flex');
-      } else {
-        dom.drawnActionsBar.classList.add('hidden');
-        dom.drawnActionsBar.classList.remove('flex');
-      }
-    }
-
-    /**
-     * Aggiorna il contenuto del drawer con gli estratti (e chi li ha pescati) oppure i partecipanti ancora in lista.
-     */
-    function renderListModal() {
-      if (state.activeTab === 'drawn') {
-        if (!state.isDrawnUnlocked) {
-          dom.listModalBody.innerHTML = '';
-          dom.downloadCsvBtn.disabled = true;
-          return;
-        }
-        dom.listModalSubtitle.textContent = 'Abbinamenti estratti e rimossi dalla pesca';
-        dom.listModalBody.innerHTML = '';
-        dom.downloadCsvBtn.disabled = state.drawn.length === 0;
-
-        if (state.drawn.length === 0) {
-          dom.listModalBody.innerHTML = `
-            <div class="text-center py-12 px-4 text-amber-100/60 text-sm">
-              Non è stato ancora estratto nessun nome. Inserisci il tuo nome e tocca <strong class="text-gold-300">PESCA</strong> per iniziare!
-            </div>
-          `;
-          return;
-        }
-
-        // Mostra dal più recente al primo estratto
-        const reversed = [...state.drawn].reverse();
-        reversed.forEach((entry, idx) => {
-          const { person, drawnBy } = entry;
-          const drawNumber = state.drawn.length - idx;
-          const cleanIg = normalizeIgHandle(person.ig);
-          const row = document.createElement('div');
-          row.className =
-            'flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-pine-800/75 border border-gold-400/20';
-          row.innerHTML = `
-            <div class="flex items-center gap-3 min-w-0">
-              <span class="w-7 h-7 rounded-full bg-crimson-800 border border-gold-300/35 text-gold-200 text-xs font-extrabold flex items-center justify-center shrink-0">
-                ${drawNumber}
-              </span>
-              <div class="min-w-0">
-                <p class="font-bold text-sm text-white truncate">${escapeHtml(formatFullName(person))}</p>
-                <p class="text-xs ${cleanIg ? 'text-gold-300' : 'text-amber-100/45'} truncate">
-                  ${cleanIg ? `@${escapeHtml(cleanIg)}` : 'Nessun Instagram'}
-                </p>
-                <p class="text-xs text-emerald-300/95 mt-0.5 truncate">
-                  Estratto da: <strong>${escapeHtml(drawnBy || '—')}</strong>
-                </p>
-              </div>
-            </div>
-            <span class="px-2.5 py-1 rounded-full bg-pine-950/70 text-[11px] font-semibold text-emerald-300/90 shrink-0">
-              Estratto
-            </span>
-          `;
-          dom.listModalBody.appendChild(row);
-        });
-      } else {
-        dom.listModalSubtitle.textContent = 'Partecipanti ancora presenti nel cappello del Secret Santa';
-        dom.listModalBody.innerHTML = '';
-
-        if (state.remaining.length === 0) {
-          dom.listModalBody.innerHTML = `
-            <div class="text-center py-12 px-4 text-gold-300 font-display text-lg">
-              Tutti i nomi sono stati estratti! 🎄
-            </div>
-          `;
-          return;
-        }
-
-        for (const person of state.remaining) {
-          const cleanIg = normalizeIgHandle(person.ig);
-          const row = document.createElement('div');
-          row.className =
-            'flex items-center justify-between gap-3 p-3 rounded-2xl bg-pine-800/55 border border-amber-100/10';
-          row.innerHTML = `
-            <div class="min-w-0">
-              <p class="font-semibold text-sm text-amber-50 truncate">${escapeHtml(formatFullName(person))}</p>
-              <p class="text-xs ${cleanIg ? 'text-gold-300/80' : 'text-amber-100/40'} truncate">
-                ${cleanIg ? `@${escapeHtml(cleanIg)}` : 'Nessun Instagram'}
-              </p>
-            </div>
-            <span class="text-[11px] text-amber-100/55 shrink-0">In lista</span>
-          `;
-          dom.listModalBody.appendChild(row);
-        }
-      }
-    }
-
-    /**
-     * Formatta una cella CSV racchiudendola tra virgolette ed effettuando l'escape.
-     */
-    function formatCsvCell(value) {
-      const str = String(value ?? '');
-      return `"${str.replace(/"/g, '""')}"`;
-    }
-
-    /**
      * Genera e scarica il file CSV completo degli abbinamenti estratti.
      */
     function downloadDrawnCsv() {
       if (state.drawn.length === 0) return;
 
-      const header = ['N. Estrazione', 'Estratto Da', 'Nome Estratto', 'Cognome Estratto', 'Tag Instagram'];
+      const escapeCsvField = (value) => {
+        const str = String(value ?? '');
+        if (str.includes(';') || str.includes('"') || str.includes('\n') || str.includes('\r')) {
+          return `"${str.replace(/"/g, '""')}"`;
+        }
+        return str;
+      };
+
+      const header = ['Ordine', 'Estratto', 'Instagram', 'Estratto da'];
       const rows = state.drawn.map((entry, idx) => {
-        const cleanIg = normalizeIgHandle(entry.person.ig);
-        return [
-          idx + 1,
-          entry.drawnBy || '',
-          entry.person.nome || '',
-          entry.person.cognome || '',
-          cleanIg ? `@${cleanIg}` : '',
-        ]
-          .map(formatCsvCell)
-          .join(';');
+        const fullName = formatFullName(entry.person);
+        const cleanIg = (entry.person.ig || '').trim().replace(/^@+/, '');
+        const igFormatted = cleanIg ? `@${cleanIg}` : '';
+        return [idx + 1, fullName, igFormatted, entry.drawnBy].map(escapeCsvField).join(';');
       });
 
-      const csvContent = '\uFEFF' + [header.map(formatCsvCell).join(';'), ...rows].join('\r\n');
+      // BOM UTF-8 (\uFEFF) per aprire correttamente accenti ed emoji in Excel su Mac, Windows e iPad
+      const csvContent = '\uFEFF' + [header.join(';'), ...rows].join('\r\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
 
+      const datePart = new Date().toISOString().slice(0, 10);
       const link = document.createElement('a');
-      const today = new Date().toISOString().slice(0, 10);
       link.href = url;
-      link.download = `secret-santa-abbinamenti-${today}.csv`;
+      link.download = `secret-santa-abbinamenti-${datePart}.csv`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -1374,137 +1356,236 @@
     }
 
     /**
-     * Verifica se la parola chiave inserita per il reset corrisponde a "natale".
+     * Mostra la finestra di inserimento password per accedere all'elenco Estratti.
      */
-    function isResetPasswordValid() {
-      return dom.resetPasswordInput.value.trim().toLowerCase() === 'natale';
+    function openDrawnAuthModal() {
+      dom.drawnPasswordInput.value = '';
+      dom.confirmDrawnAuthBtn.disabled = true;
+      dom.drawnPasswordHint.textContent = "Inserisci la password per accedere all'elenco";
+      dom.drawnPasswordHint.className = 'mt-1.5 text-xs text-amber-100/65 text-center';
+      dom.drawnAuthModal.classList.remove('hidden');
+      dom.drawnAuthModal.classList.add('flex');
+      setTimeout(() => dom.drawnPasswordInput.focus(), 50);
     }
 
     /**
-     * Aggiorna lo stato del pulsante di conferma reset in base alla password digitata.
+     * Chiude la finestra di autenticazione degli Estratti.
      */
-    function syncResetPasswordState() {
-      const valid = isResetPasswordValid();
-      dom.confirmResetBtn.disabled = !valid;
+    function closeDrawnAuthModal() {
+      dom.drawnAuthModal.classList.add('hidden');
+      dom.drawnAuthModal.classList.remove('flex');
+      dom.drawnPasswordInput.value = '';
+      dom.confirmDrawnAuthBtn.disabled = true;
+    }
 
-      if (valid) {
-        dom.resetPasswordInput.classList.remove('border-crimson-500', 'border-gold-400/35');
-        dom.resetPasswordInput.classList.add('border-emerald-400');
-        dom.resetPasswordHint.textContent = 'Password corretta. Puoi confermare il reset.';
-        dom.resetPasswordHint.className = 'mt-1.5 text-xs text-emerald-300 font-semibold text-center';
+    /**
+     * Verifica la password inserita per l'elenco Estratti ("michele").
+     */
+    function syncDrawnPasswordValidation() {
+      const value = dom.drawnPasswordInput.value.trim().toLowerCase();
+      const isValid = value === 'michele';
+      dom.confirmDrawnAuthBtn.disabled = !isValid;
+
+      if (isValid) {
+        dom.drawnPasswordHint.textContent = 'Password corretta: premi Visualizza';
+        dom.drawnPasswordHint.className = 'mt-1.5 text-xs text-emerald-300 font-semibold text-center';
+      } else if (value.length > 0) {
+        dom.drawnPasswordHint.textContent = 'Password non corretta';
+        dom.drawnPasswordHint.className = 'mt-1.5 text-xs text-rose-300 font-medium text-center';
       } else {
-        dom.resetPasswordInput.classList.remove('border-emerald-400');
-        dom.resetPasswordInput.classList.add('border-gold-400/35');
-        dom.resetPasswordHint.textContent = 'Inserisci la password per sbloccare il reset';
-        dom.resetPasswordHint.className = 'mt-1.5 text-xs text-amber-100/65 text-center';
+        dom.drawnPasswordHint.textContent = "Inserisci la password per accedere all'elenco";
+        dom.drawnPasswordHint.className = 'mt-1.5 text-xs text-amber-100/65 text-center';
       }
     }
 
     /**
-     * Apre e chiude la modale di conferma per il reset della pesca.
+     * Sblocca e apre il registro sulla scheda Estratti dopo password corretta.
+     */
+    function confirmDrawnAuth() {
+      const value = dom.drawnPasswordInput.value.trim().toLowerCase();
+      if (value !== 'michele') return;
+      state.isDrawnUnlocked = true;
+      closeDrawnAuthModal();
+      openListModal('drawn', true);
+    }
+
+    /**
+     * Apre il drawer laterale (richiede password se si vuole aprire la scheda 'drawn').
+     */
+    function openListModal(tab = 'drawn', bypassAuth = false) {
+      if (tab === 'drawn' && !bypassAuth && !state.isDrawnUnlocked) {
+        openDrawnAuthModal();
+        return;
+      }
+      state.activeTab = tab;
+      dom.listModal.classList.remove('hidden');
+      dom.listModal.classList.add('flex');
+      renderListModal();
+    }
+
+    /**
+     * Chiude il drawer laterale e riblocca l'accesso agli Estratti.
+     */
+    function closeListModal() {
+      dom.listModal.classList.add('hidden');
+      dom.listModal.classList.remove('flex');
+      state.isDrawnUnlocked = false;
+    }
+
+    /**
+     * Renderizza il contenuto della scheda attiva nel drawer (Estratti oppure Rimasti).
+     */
+    function renderListModal() {
+      const isDrawn = state.activeTab === 'drawn';
+
+      if (isDrawn) {
+        dom.tabDrawnBtn.className =
+          'py-2 px-3 rounded-xl text-xs sm:text-sm font-bold bg-crimson-700 text-white shadow transition cursor-pointer';
+        dom.tabRemainingBtn.className =
+          'py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold text-amber-100/75 hover:text-white transition cursor-pointer';
+        dom.listModalTitle.textContent = `Estratti (${state.drawn.length})`;
+        dom.listModalSubtitle.textContent = 'In ordine cronologico di pesca (dal più recente)';
+        dom.drawnActionsBar.classList.remove('hidden');
+      } else {
+        dom.tabRemainingBtn.className =
+          'py-2 px-3 rounded-xl text-xs sm:text-sm font-bold bg-crimson-700 text-white shadow transition cursor-pointer';
+        dom.tabDrawnBtn.className =
+          'py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold text-amber-100/75 hover:text-white transition cursor-pointer';
+        dom.listModalTitle.textContent = `Rimasti (${state.remaining.length})`;
+        dom.listModalSubtitle.textContent = 'Partecipanti ancora presenti nel cappello';
+        dom.drawnActionsBar.classList.add('hidden');
+      }
+
+      if (isDrawn) {
+        if (state.drawn.length === 0) {
+          dom.listModalBody.innerHTML = `
+            <div class="rounded-2xl border border-gold-400/20 bg-pine-950/50 p-6 text-center text-sm text-amber-100/65">
+              Nessun nome ancora estratto. Tocca il grande pulsante <strong class="text-gold-300">PESCA</strong> per iniziare!
+            </div>
+          `;
+          return;
+        }
+
+        const reversedWithOrder = state.drawn
+          .map((entry, idx) => ({ entry, order: idx + 1 }))
+          .reverse();
+
+        dom.listModalBody.innerHTML = reversedWithOrder
+          .map(
+            ({ entry, order }) => `
+              <div class="rounded-2xl bg-pine-800/75 border border-gold-400/25 p-3.5 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="w-8 h-8 rounded-full bg-crimson-800 border border-gold-400/40 text-gold-200 font-bold text-xs flex items-center justify-center shrink-0">
+                    #${order}
+                  </span>
+                  <div class="min-w-0">
+                    <p class="font-bold text-white text-sm sm:text-base truncate">${escapeHtml(formatFullName(entry.person))}</p>
+                    <p class="text-[11px] text-amber-100/70 truncate mt-0.5">
+                      Estratto da <span class="text-gold-200 font-semibold">${escapeHtml(entry.drawnBy)}</span>
+                    </p>
+                  </div>
+                </div>
+                <div class="shrink-0">
+                  ${renderInstagramBadge(entry.person.ig, true)}
+                </div>
+              </div>
+            `
+          )
+          .join('');
+      } else {
+        if (state.remaining.length === 0) {
+          dom.listModalBody.innerHTML = `
+            <div class="rounded-2xl border border-gold-400/20 bg-pine-950/50 p-6 text-center text-sm text-amber-100/65">
+              Non ci sono più partecipanti rimasti.
+            </div>
+          `;
+          return;
+        }
+
+        const sortedRemaining = [...state.remaining].sort((a, b) =>
+          formatFullName(a).localeCompare(formatFullName(b), 'it')
+        );
+
+        dom.listModalBody.innerHTML = sortedRemaining
+          .map(
+            (person) => `
+              <div class="rounded-2xl bg-pine-800/55 border border-amber-100/10 p-3.5 flex items-center justify-between gap-3">
+                <p class="font-semibold text-amber-50 text-sm sm:text-base truncate">${escapeHtml(formatFullName(person))}</p>
+                <div class="shrink-0">
+                  ${renderInstagramBadge(person.ig, true)}
+                </div>
+              </div>
+            `
+          )
+          .join('');
+      }
+    }
+
+    /**
+     * Gestione finestra modale di reset con password "natale".
      */
     function openResetModal() {
       dom.resetPasswordInput.value = '';
-      syncResetPasswordState();
+      dom.confirmResetBtn.disabled = true;
+      dom.resetPasswordHint.textContent = 'Inserisci la password per sbloccare il reset';
+      dom.resetPasswordHint.className = 'mt-1.5 text-xs text-amber-100/65 text-center';
       dom.resetModal.classList.remove('hidden');
       dom.resetModal.classList.add('flex');
       setTimeout(() => dom.resetPasswordInput.focus(), 50);
     }
 
     function closeResetModal() {
-      dom.resetPasswordInput.value = '';
       dom.resetModal.classList.add('hidden');
       dom.resetModal.classList.remove('flex');
+      dom.resetPasswordInput.value = '';
+      dom.confirmResetBtn.disabled = true;
+    }
+
+    function syncResetPasswordValidation() {
+      const value = dom.resetPasswordInput.value.trim().toLowerCase();
+      const isValid = value === 'natale';
+      dom.confirmResetBtn.disabled = !isValid;
+
+      if (isValid) {
+        dom.resetPasswordHint.textContent = 'Password corretta: ora puoi confermare il reset';
+        dom.resetPasswordHint.className = 'mt-1.5 text-xs text-emerald-300 font-semibold text-center';
+      } else if (value.length > 0) {
+        dom.resetPasswordHint.textContent = 'Password non corretta';
+        dom.resetPasswordHint.className = 'mt-1.5 text-xs text-rose-300 font-medium text-center';
+      } else {
+        dom.resetPasswordHint.textContent = 'Inserisci la password per sbloccare il reset';
+        dom.resetPasswordHint.className = 'mt-1.5 text-xs text-amber-100/65 text-center';
+      }
     }
 
     function performReset() {
-      if (!isResetPasswordValid()) {
-        dom.resetPasswordInput.classList.remove('animate-nudge');
-        void dom.resetPasswordInput.offsetWidth;
-        dom.resetPasswordInput.classList.add('border-crimson-500', 'animate-nudge');
-        dom.resetPasswordHint.textContent = 'Password errata: riprova';
-        dom.resetPasswordHint.className = 'mt-1.5 text-xs text-rose-300 font-bold text-center';
-        dom.resetPasswordInput.focus();
-        return;
-      }
+      const value = dom.resetPasswordInput.value.trim().toLowerCase();
+      if (value !== 'natale') return;
 
       if (revealHideTimer) {
         clearTimeout(revealHideTimer);
         revealHideTimer = null;
       }
+
       state.remaining = [...INITIAL_PARTICIPANTS];
       state.drawn = [];
-      state.lastRevealed = null;
       state.isSpinning = false;
+      state.lastRevealed = null;
+      state.isDrawnUnlocked = false;
       dom.pickerNameInput.value = '';
-      saveState();
+      dom.pescaBtn.classList.remove('is-rolling');
+
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (err) {
+        console.warn('Errore durante la pulizia di localStorage:', err);
+      }
+
       closeResetModal();
       updateUI();
       if (!dom.listModal.classList.contains('hidden')) {
-        renderListModal();
+        closeListModal();
       }
-    }
-
-    /**
-     * Animazione leggera e responsiva di fiocchi di neve su <canvas>.
-     */
-    function initSnowCanvas() {
-      const canvas = document.getElementById('snow-canvas');
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-
-      let width = 0;
-      let height = 0;
-      let flakes = [];
-
-      function createFlakes() {
-        const count = Math.min(95, Math.max(35, Math.floor((width * height) / 18000)));
-        flakes = Array.from({ length: count }, () => ({
-          x: Math.random() * width,
-          y: Math.random() * height,
-          r: 1.2 + Math.random() * 2.8,
-          speedY: 0.45 + Math.random() * 1.15,
-          driftX: -0.35 + Math.random() * 0.7,
-          phase: Math.random() * Math.PI * 2,
-          alpha: 0.25 + Math.random() * 0.55,
-        }));
-      }
-
-      function resize() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        width = window.innerWidth;
-        height = window.innerHeight;
-        canvas.width = Math.floor(width * dpr);
-        canvas.height = Math.floor(height * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        createFlakes();
-      }
-
-      function drawFrame(t) {
-        ctx.clearRect(0, 0, width, height);
-        for (const f of flakes) {
-          f.y += f.speedY;
-          f.x += f.driftX + Math.sin(t * 0.001 + f.phase) * 0.35;
-
-          if (f.y > height + 8) {
-            f.y = -8;
-            f.x = Math.random() * width;
-          }
-          if (f.x < -10) f.x = width + 10;
-          if (f.x > width + 10) f.x = -10;
-
-          ctx.beginPath();
-          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(255, 248, 225, ${f.alpha})`;
-          ctx.fill();
-        }
-        requestAnimationFrame(drawFrame);
-      }
-
-      window.addEventListener('resize', resize);
-      resize();
-      requestAnimationFrame(drawFrame);
     }
 
     // Registrazione listener eventi
@@ -1516,12 +1597,19 @@
       }
     });
 
-    dom.pescaBtn.addEventListener('click', handlePescaClick);
+    dom.pickerSuggestions.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-participant-name]');
+      if (!btn) return;
+      dom.pickerNameInput.value = btn.getAttribute('data-participant-name') || '';
+      syncPickerInputState();
+    });
 
+    dom.pescaBtn.addEventListener('click', handlePescaClick);
     dom.openDrawnBtn.addEventListener('click', () => openListModal('drawn'));
     dom.openRemainingBtn.addEventListener('click', () => openListModal('remaining'));
     dom.completedViewDrawnBtn.addEventListener('click', () => openListModal('drawn'));
     dom.closeListModalBtn.addEventListener('click', closeListModal);
+    dom.downloadCsvBtn.addEventListener('click', downloadDrawnCsv);
 
     dom.tabDrawnBtn.addEventListener('click', () => {
       if (!state.isDrawnUnlocked) {
@@ -1529,74 +1617,113 @@
         return;
       }
       state.activeTab = 'drawn';
-      syncTabStyles();
       renderListModal();
     });
 
     dom.tabRemainingBtn.addEventListener('click', () => {
       state.activeTab = 'remaining';
-      syncTabStyles();
       renderListModal();
     });
 
-    dom.downloadCsvBtn.addEventListener('click', downloadDrawnCsv);
-
+    // Chiusura drawer cliccando sullo sfondo esterno
     dom.listModal.addEventListener('click', (e) => {
       if (e.target === dom.listModal) closeListModal();
     });
 
-    dom.drawnPasswordInput.addEventListener('input', () => {
-      const hasValue = dom.drawnPasswordInput.value.trim().length > 0;
-      dom.confirmDrawnAuthBtn.disabled = !hasValue;
-      dom.drawnPasswordInput.classList.remove('border-crimson-500');
-      dom.drawnPasswordInput.classList.add('border-gold-400/35');
-      dom.drawnPasswordHint.textContent = "Inserisci la password per accedere all'elenco";
-      dom.drawnPasswordHint.className = 'mt-1.5 text-xs text-amber-100/65 text-center';
-    });
-
+    // Eventi modale password Estratti ("michele")
+    dom.drawnPasswordInput.addEventListener('input', syncDrawnPasswordValidation);
     dom.drawnPasswordInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
+      if (e.key === 'Enter' && !dom.confirmDrawnAuthBtn.disabled) {
         e.preventDefault();
-        submitDrawnAuth();
+        confirmDrawnAuth();
       }
     });
-
     dom.cancelDrawnAuthBtn.addEventListener('click', closeDrawnAuthModal);
-    dom.confirmDrawnAuthBtn.addEventListener('click', submitDrawnAuth);
-
+    dom.confirmDrawnAuthBtn.addEventListener('click', confirmDrawnAuth);
     dom.drawnAuthModal.addEventListener('click', (e) => {
       if (e.target === dom.drawnAuthModal) closeDrawnAuthModal();
     });
 
+    // Eventi modale reset con password ("natale")
     dom.resetTriggerBtn.addEventListener('click', openResetModal);
     dom.completedResetBtn.addEventListener('click', openResetModal);
-    dom.resetPasswordInput.addEventListener('input', syncResetPasswordState);
+    dom.resetPasswordInput.addEventListener('input', syncResetPasswordValidation);
     dom.resetPasswordInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
+      if (e.key === 'Enter' && !dom.confirmResetBtn.disabled) {
         e.preventDefault();
         performReset();
       }
     });
     dom.cancelResetBtn.addEventListener('click', closeResetModal);
     dom.confirmResetBtn.addEventListener('click', performReset);
-
     dom.resetModal.addEventListener('click', (e) => {
       if (e.target === dom.resetModal) closeResetModal();
     });
 
+    // Supporto tasto Esc per chiudere i modali
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        if (!dom.drawnAuthModal.classList.contains('hidden')) {
-          closeDrawnAuthModal();
-        } else if (!dom.resetModal.classList.contains('hidden')) {
-          closeResetModal();
-        } else if (!dom.listModal.classList.contains('hidden')) {
-          closeListModal();
-        }
+        if (!dom.drawnAuthModal.classList.contains('hidden')) closeDrawnAuthModal();
+        if (!dom.resetModal.classList.contains('hidden')) closeResetModal();
+        if (!dom.listModal.classList.contains('hidden')) closeListModal();
       }
     });
 
+    /**
+     * Effetto neve leggero e fluido su canvas adattivo.
+     */
+    function initSnowCanvas() {
+      const canvas = document.getElementById('snow-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      let width = 0;
+      let height = 0;
+      let flakes = [];
+
+      function resizeCanvas() {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+        const targetCount = Math.min(90, Math.max(35, Math.floor((width * height) / 18000)));
+        flakes = Array.from({ length: targetCount }, () => ({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: Math.random() * 2.4 + 0.9,
+          speedY: Math.random() * 0.65 + 0.25,
+          drift: (Math.random() - 0.5) * 0.4,
+          alpha: Math.random() * 0.45 + 0.15,
+        }));
+      }
+
+      function animateSnow() {
+        ctx.clearRect(0, 0, width, height);
+        for (const flake of flakes) {
+          flake.y += flake.speedY;
+          flake.x += flake.drift;
+
+          if (flake.y > height + 5) {
+            flake.y = -5;
+            flake.x = Math.random() * width;
+          }
+          if (flake.x > width + 5) flake.x = -5;
+          if (flake.x < -5) flake.x = width + 5;
+
+          ctx.beginPath();
+          ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 250, 235, ${flake.alpha})`;
+          ctx.fill();
+        }
+        requestAnimationFrame(animateSnow);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+      animateSnow();
+    }
+
     // Avvio iniziale
+    populateParticipantsDatalist();
     loadState();
     updateUI();
     initSnowCanvas();
