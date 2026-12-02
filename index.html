@@ -627,16 +627,16 @@
         </label>
         <input
           id="reset-password-input"
-          type="text"
+          type="password"
           autocomplete="off"
           autocapitalize="none"
           autocorrect="off"
           spellcheck="false"
-          placeholder='Scrivi "natale" per confermare'
+          placeholder="Inserisci la password"
           class="w-full px-3.5 py-2.5 rounded-xl bg-pine-950/90 border border-gold-400/35 focus:border-gold-300 focus:outline-none focus:ring-2 focus:ring-gold-300/30 text-sm font-semibold text-white placeholder:text-amber-100/40 text-center transition"
         />
         <p id="reset-password-hint" class="mt-1.5 text-xs text-amber-100/65 text-center">
-          Digita la parola "natale" per sbloccare il reset
+          Inserisci la password per sbloccare il reset
         </p>
       </div>
 
@@ -655,6 +655,64 @@
           class="flex-1 py-2.5 px-4 rounded-xl bg-crimson-600 hover:bg-crimson-500 disabled:opacity-45 disabled:cursor-not-allowed text-white font-bold text-sm transition cursor-pointer"
         >
           Sì, ricomincia
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE PASSWORD PER ACCESSO ELENCO ESTRATTI -->
+  <div
+    id="drawn-auth-modal"
+    class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="drawn-auth-title"
+  >
+    <div class="w-full max-w-sm rounded-3xl bg-pine-900 border border-gold-400/40 p-6 text-center shadow-2xl animate-reveal">
+      <h3 id="drawn-auth-title" class="font-display text-2xl font-bold text-gold-200">
+        Elenco Estratti Riservato
+      </h3>
+      <p class="mt-2 text-sm text-amber-100/80">
+        Inserisci la password per visualizzare gli abbinamenti estratti e scaricare il CSV.
+      </p>
+
+      <div class="mt-4 text-left">
+        <label
+          for="drawn-password-input"
+          class="block text-[11px] uppercase tracking-[0.16em] text-gold-300 font-bold mb-1.5 text-center"
+        >
+          Password di accesso
+        </label>
+        <input
+          id="drawn-password-input"
+          type="password"
+          autocomplete="off"
+          autocapitalize="none"
+          autocorrect="off"
+          spellcheck="false"
+          placeholder="Inserisci la password"
+          class="w-full px-3.5 py-2.5 rounded-xl bg-pine-950/90 border border-gold-400/35 focus:border-gold-300 focus:outline-none focus:ring-2 focus:ring-gold-300/30 text-sm font-semibold text-white placeholder:text-amber-100/40 text-center transition"
+        />
+        <p id="drawn-password-hint" class="mt-1.5 text-xs text-amber-100/65 text-center">
+          Inserisci la password per accedere all'elenco
+        </p>
+      </div>
+
+      <div class="mt-5 flex items-center justify-center gap-3">
+        <button
+          id="cancel-drawn-auth-btn"
+          type="button"
+          class="flex-1 py-2.5 px-4 rounded-xl bg-pine-800 hover:bg-pine-700 text-amber-100 font-semibold text-sm border border-gold-400/25 transition cursor-pointer"
+        >
+          Annulla
+        </button>
+        <button
+          id="confirm-drawn-auth-btn"
+          type="button"
+          disabled
+          class="flex-1 py-2.5 px-4 rounded-xl bg-crimson-600 hover:bg-crimson-500 disabled:opacity-45 disabled:cursor-not-allowed text-white font-bold text-sm transition cursor-pointer"
+        >
+          Visualizza
         </button>
       </div>
     </div>
@@ -770,7 +828,8 @@
      * - drawn: array di oggetti { person, drawnBy } in ordine cronologico
      * - isSpinning: blocca doppi click durante l'animazione
      * - activeTab: 'drawn' oppure 'remaining' nel drawer laterale
-     * - lastRevealed: ultimo oggetto { person, drawnBy } visibile temporaneamente
+     * - lastRevealed: ultimo oggetto { person, drawnBy } visibile per 20 secondi
+     * - isDrawnUnlocked: indica se la lista estratti è stata sbloccata con password
      */
     const state = {
       remaining: [...INITIAL_PARTICIPANTS],
@@ -778,6 +837,7 @@
       isSpinning: false,
       activeTab: 'drawn',
       lastRevealed: null,
+      isDrawnUnlocked: false,
     };
 
     let revealHideTimer = null;
@@ -820,6 +880,11 @@
       resetPasswordHint: document.getElementById('reset-password-hint'),
       cancelResetBtn: document.getElementById('cancel-reset-btn'),
       confirmResetBtn: document.getElementById('confirm-reset-btn'),
+      drawnAuthModal: document.getElementById('drawn-auth-modal'),
+      drawnPasswordInput: document.getElementById('drawn-password-input'),
+      drawnPasswordHint: document.getElementById('drawn-password-hint'),
+      cancelDrawnAuthBtn: document.getElementById('cancel-drawn-auth-btn'),
+      confirmDrawnAuthBtn: document.getElementById('confirm-drawn-auth-btn'),
     };
 
     /**
@@ -841,7 +906,7 @@
     }
 
     /**
-     * Ripristina lo stato da localStorage validando gli ID contro la lista iniziale.
+     * Ripristina lo stato salvato in localStorage riallineando la lista partecipanti.
      */
     function loadState() {
       try {
@@ -854,12 +919,12 @@
         const seen = new Set();
 
         const restoredDrawn = [];
-        for (const item of parsed.drawnEntries) {
-          if (item && byId.has(item.id) && !seen.has(item.id)) {
-            seen.add(item.id);
+        for (const entry of parsed.drawnEntries) {
+          if (entry && byId.has(entry.id) && !seen.has(entry.id)) {
+            seen.add(entry.id);
             restoredDrawn.push({
-              person: byId.get(item.id),
-              drawnBy: typeof item.drawnBy === 'string' ? item.drawnBy : '',
+              person: byId.get(entry.id),
+              drawnBy: typeof entry.drawnBy === 'string' ? entry.drawnBy : '',
             });
           }
         }
@@ -872,7 +937,6 @@
           }
         }
 
-        // Riallinea eventuali partecipanti non ancora presenti
         for (const p of INITIAL_PARTICIPANTS) {
           if (!seen.has(p.id)) {
             restoredRemaining.push(p);
@@ -915,41 +979,47 @@
     }
 
     /**
-     * Sincronizza lo stato visivo tra l'input del nome di chi pesca e il pulsante PESCA.
+     * Aggiorna i messaggi guida in base alla presenza del nome nel campo di testo.
      */
     function syncPickerInputState() {
+      const pickerName = dom.pickerNameInput.value.trim();
       const rem = state.remaining.length;
-      if (rem === 0) {
-        dom.pickerNameInput.disabled = true;
-        dom.pescaBtn.disabled = true;
-        return;
-      }
 
-      dom.pickerNameInput.disabled = state.isSpinning;
-      const hasName = dom.pickerNameInput.value.trim().length > 0;
-      dom.pescaBtn.disabled = state.isSpinning || !hasName;
+      dom.pickerCard.classList.remove('border-crimson-500');
+      dom.pickerCard.classList.add('border-gold-400/35');
 
-      if (!state.isSpinning) {
-        if (hasName) {
-          dom.pickerCard.classList.remove('border-crimson-500');
-          dom.pickerCard.classList.add('border-emerald-400/50');
-          dom.pickerHint.textContent = 'Nome inserito! Ora tocca il cerchio PESCA';
-          dom.pickerHint.className = 'mt-2 text-xs text-emerald-300 font-semibold';
-          dom.statusKicker.textContent = 'Pronti per il sorteggio?';
-          dom.rollingReadout.textContent = 'Tocca il cerchio per pescare';
-        } else {
-          dom.pickerCard.classList.remove('border-emerald-400/50', 'border-crimson-500');
-          dom.pickerCard.classList.add('border-gold-400/35');
-          dom.pickerHint.textContent = 'Il pulsante PESCA si attiva dopo aver scritto il tuo nome';
-          dom.pickerHint.className = 'mt-2 text-xs text-amber-100/70';
-          dom.statusKicker.textContent = 'In attesa del tuo nome';
-          dom.rollingReadout.textContent = 'Scrivi il tuo nome qui sopra';
-        }
+      if (rem === 0 || state.isSpinning) return;
+
+      if (pickerName.length > 0) {
+        dom.pickerHint.textContent = `Pronto, ${pickerName}! Tocca il cerchio per pescare`;
+        dom.pickerHint.className = 'mt-2 text-xs text-emerald-300 font-semibold';
+        dom.statusKicker.textContent = `Turno di ${pickerName}`;
+        dom.rollingReadout.textContent = 'Tocca il cerchio per pescare';
+      } else {
+        dom.pickerHint.textContent = 'Il pulsante PESCA si attiva dopo aver scritto il tuo nome';
+        dom.pickerHint.className = 'mt-2 text-xs text-amber-100/70';
+        dom.statusKicker.textContent = 'In attesa del tuo nome';
+        dom.rollingReadout.textContent = 'Scrivi il tuo nome qui sopra';
       }
     }
 
     /**
-     * Aggiorna tutti i contatori, badge, stato del pulsante PESCA e banner.
+     * Avvia o riavvia il timer di 20 secondi per nascondere la scheda dell'ultimo estratto.
+     */
+    function scheduleRevealHide() {
+      if (revealHideTimer) {
+        clearTimeout(revealHideTimer);
+        revealHideTimer = null;
+      }
+      revealHideTimer = setTimeout(() => {
+        state.lastRevealed = null;
+        revealHideTimer = null;
+        updateUI();
+      }, REVEAL_TIMEOUT_MS);
+    }
+
+    /**
+     * Aggiorna tutti i contatori, badge, stato del pulsante PESCA e scheda ultimo estratto.
      */
     function updateUI() {
       const total = INITIAL_PARTICIPANTS.length;
@@ -961,7 +1031,6 @@
       dom.drawnCountPill.textContent = String(drw);
       dom.tabDrawnCount.textContent = String(drw);
       dom.tabRemainingCount.textContent = String(rem);
-      dom.downloadCsvBtn.disabled = drw === 0;
 
       if (rem === 0) {
         dom.btnSubCount.textContent = 'Esauriti';
@@ -972,16 +1041,22 @@
         dom.completedBanner.classList.remove('hidden');
       } else {
         dom.btnSubCount.textContent = rem === 1 ? '1 disponibile' : `${rem} disponibili`;
+        dom.pescaBtn.disabled = state.isSpinning;
+        dom.pickerNameInput.disabled = state.isSpinning;
         dom.completedBanner.classList.add('hidden');
-        syncPickerInputState();
+        if (!state.isSpinning) {
+          syncPickerInputState();
+        }
       }
 
-      if (state.lastRevealed) {
+      if (state.lastRevealed && state.lastRevealed.person) {
         const { person, drawnBy } = state.lastRevealed;
         const cleanIg = normalizeIgHandle(person.ig);
         const fullName = formatFullName(person);
+
         dom.currentDrawnName.textContent = fullName;
-        dom.currentDrawnBy.innerHTML = `Pescato da: <strong class="text-gold-200">${escapeHtml(drawnBy)}</strong>`;
+        dom.currentDrawnBy.innerHTML = `Pescato da: <strong class="text-gold-200">${escapeHtml(drawnBy || '—')}</strong>`;
+
         if (cleanIg) {
           const igUrl = `https://www.instagram.com/${encodeURIComponent(cleanIg)}/`;
           dom.currentDrawnIg.innerHTML = `
@@ -1011,15 +1086,14 @@
     }
 
     /**
-     * Avvia l'estrazione casuale solo se chi sta pescando ha inserito il proprio nome,
-     * mostrando una breve animazione di rotazione sui nomi rimanenti.
+     * Avvia l'estrazione casuale dopo aver verificato che sia stato inserito il nome di chi pesca.
      */
     function handlePescaClick() {
       if (state.isSpinning || state.remaining.length === 0) return;
 
       const pickerName = dom.pickerNameInput.value.trim();
       if (!pickerName) {
-        dom.pickerCard.classList.remove('animate-nudge');
+        dom.pickerCard.classList.remove('animate-nudge', 'border-gold-400/35');
         void dom.pickerCard.offsetWidth;
         dom.pickerCard.classList.add('border-crimson-500', 'animate-nudge');
         dom.pickerHint.textContent = 'Inserisci prima il tuo nome per poter pescare!';
@@ -1032,34 +1106,34 @@
         clearTimeout(revealHideTimer);
         revealHideTimer = null;
       }
-      state.lastRevealed = null;
-      dom.currentDrawnCard.classList.add('hidden');
 
       state.isSpinning = true;
       dom.pescaBtn.disabled = true;
       dom.pickerNameInput.disabled = true;
       dom.pescaBtn.classList.add('is-rolling');
-      dom.statusKicker.textContent = `Pesca in corso per ${pickerName}...`;
+      dom.statusKicker.textContent = `${pickerName} sta pescando...`;
 
-      // Estrazione casuale uniforme tra i partecipanti ancora presenti
       const winnerIndex = Math.floor(Math.random() * state.remaining.length);
       const winner = state.remaining[winnerIndex];
 
-      // Animazione veloce di anteprima sui nomi in lista
       const totalSteps = 16;
       let step = 0;
       let delay = 45;
 
       function spinTick() {
-        const previewPerson =
-          state.remaining[Math.floor(Math.random() * state.remaining.length)] || winner;
-        dom.rollingReadout.textContent = formatFullName(previewPerson);
+        try {
+          const previewPerson =
+            state.remaining[Math.floor(Math.random() * state.remaining.length)] || winner;
+          dom.rollingReadout.textContent = formatFullName(previewPerson);
 
-        step += 1;
-        if (step < totalSteps) {
-          delay = Math.round(delay * 1.07);
-          setTimeout(spinTick, delay);
-        } else {
+          step += 1;
+          if (step < totalSteps) {
+            delay = Math.round(delay * 1.07);
+            setTimeout(spinTick, delay);
+          } else {
+            finalizeExtraction(winnerIndex, winner, pickerName);
+          }
+        } catch (err) {
           finalizeExtraction(winnerIndex, winner, pickerName);
         }
       }
@@ -1069,8 +1143,7 @@
 
     /**
      * Completa l'estrazione: rimuove il partecipante dalla lista dei rimasti,
-     * registra chi lo ha pescato negli estratti, svuota il campo di input per il turno
-     * successivo, mostra la scheda dell'estratto per 20 secondi e poi la nasconde.
+     * registra chi lo ha pescato, svuota il campo di inserimento e avvia il timer di 20 secondi.
      */
     function finalizeExtraction(winnerIndex, winner, pickerName) {
       state.remaining.splice(winnerIndex, 1);
@@ -1079,22 +1152,11 @@
       state.lastRevealed = entry;
       state.isSpinning = false;
 
-      // Svuota il campo per preparare l'inserimento del partecipante successivo
       dom.pickerNameInput.value = '';
-
       saveState();
       dom.pescaBtn.classList.remove('is-rolling');
       updateUI();
-
-      // Nasconde automaticamente la scheda dell'estratto dopo 20 secondi
-      if (revealHideTimer) {
-        clearTimeout(revealHideTimer);
-      }
-      revealHideTimer = setTimeout(() => {
-        state.lastRevealed = null;
-        dom.currentDrawnCard.classList.add('hidden');
-        revealHideTimer = null;
-      }, REVEAL_TIMEOUT_MS);
+      scheduleRevealHide();
 
       if (!dom.listModal.classList.contains('hidden')) {
         renderListModal();
@@ -1102,9 +1164,54 @@
     }
 
     /**
+     * Apre la finestra di autenticazione per visualizzare l'elenco degli estratti.
+     */
+    function openDrawnAuthModal() {
+      dom.drawnPasswordInput.value = '';
+      dom.drawnPasswordInput.classList.remove('border-crimson-500', 'border-emerald-400');
+      dom.drawnPasswordInput.classList.add('border-gold-400/35');
+      dom.drawnPasswordHint.textContent = "Inserisci la password per accedere all'elenco";
+      dom.drawnPasswordHint.className = 'mt-1.5 text-xs text-amber-100/65 text-center';
+      dom.confirmDrawnAuthBtn.disabled = true;
+
+      dom.drawnAuthModal.classList.remove('hidden');
+      dom.drawnAuthModal.classList.add('flex');
+      setTimeout(() => dom.drawnPasswordInput.focus(), 50);
+    }
+
+    function closeDrawnAuthModal() {
+      dom.drawnPasswordInput.value = '';
+      dom.drawnAuthModal.classList.add('hidden');
+      dom.drawnAuthModal.classList.remove('flex');
+    }
+
+    function submitDrawnAuth() {
+      const entered = dom.drawnPasswordInput.value.trim().toLowerCase();
+      if (entered === 'michele') {
+        state.isDrawnUnlocked = true;
+        closeDrawnAuthModal();
+        openListModal('drawn');
+        return;
+      }
+
+      dom.drawnPasswordInput.classList.remove('animate-nudge');
+      void dom.drawnPasswordInput.offsetWidth;
+      dom.drawnPasswordInput.classList.add('border-crimson-500', 'animate-nudge');
+      dom.drawnPasswordHint.textContent = 'Password errata: riprova';
+      dom.drawnPasswordHint.className = 'mt-1.5 text-xs text-rose-300 font-bold text-center';
+      dom.drawnPasswordInput.focus();
+      dom.drawnPasswordInput.select();
+    }
+
+    /**
      * Apre il drawer laterale sulla scheda richiesta ('drawn' o 'remaining').
+     * Se viene richiesta la scheda 'drawn' e non è stata ancora sbloccata, chiede la password.
      */
     function openListModal(tab) {
+      if (tab === 'drawn' && !state.isDrawnUnlocked) {
+        openDrawnAuthModal();
+        return;
+      }
       state.activeTab = tab;
       syncTabStyles();
       renderListModal();
@@ -1113,6 +1220,7 @@
     }
 
     function closeListModal() {
+      state.isDrawnUnlocked = false;
       dom.listModal.classList.add('hidden');
       dom.listModal.classList.remove('flex');
     }
@@ -1141,6 +1249,11 @@
      */
     function renderListModal() {
       if (state.activeTab === 'drawn') {
+        if (!state.isDrawnUnlocked) {
+          dom.listModalBody.innerHTML = '';
+          dom.downloadCsvBtn.disabled = true;
+          return;
+        }
         dom.listModalSubtitle.textContent = 'Abbinamenti estratti e rimossi dalla pesca';
         dom.listModalBody.innerHTML = '';
         dom.downloadCsvBtn.disabled = state.drawn.length === 0;
@@ -1275,12 +1388,12 @@
       if (valid) {
         dom.resetPasswordInput.classList.remove('border-crimson-500', 'border-gold-400/35');
         dom.resetPasswordInput.classList.add('border-emerald-400');
-        dom.resetPasswordHint.textContent = 'Parola chiave corretta. Puoi confermare il reset.';
+        dom.resetPasswordHint.textContent = 'Password corretta. Puoi confermare il reset.';
         dom.resetPasswordHint.className = 'mt-1.5 text-xs text-emerald-300 font-semibold text-center';
       } else {
         dom.resetPasswordInput.classList.remove('border-emerald-400');
         dom.resetPasswordInput.classList.add('border-gold-400/35');
-        dom.resetPasswordHint.textContent = 'Digita la parola "natale" per sbloccare il reset';
+        dom.resetPasswordHint.textContent = 'Inserisci la password per sbloccare il reset';
         dom.resetPasswordHint.className = 'mt-1.5 text-xs text-amber-100/65 text-center';
       }
     }
@@ -1307,7 +1420,7 @@
         dom.resetPasswordInput.classList.remove('animate-nudge');
         void dom.resetPasswordInput.offsetWidth;
         dom.resetPasswordInput.classList.add('border-crimson-500', 'animate-nudge');
-        dom.resetPasswordHint.textContent = 'Parola chiave errata: devi scrivere "natale"';
+        dom.resetPasswordHint.textContent = 'Password errata: riprova';
         dom.resetPasswordHint.className = 'mt-1.5 text-xs text-rose-300 font-bold text-center';
         dom.resetPasswordInput.focus();
         return;
@@ -1409,6 +1522,10 @@
     dom.closeListModalBtn.addEventListener('click', closeListModal);
 
     dom.tabDrawnBtn.addEventListener('click', () => {
+      if (!state.isDrawnUnlocked) {
+        openDrawnAuthModal();
+        return;
+      }
       state.activeTab = 'drawn';
       syncTabStyles();
       renderListModal();
@@ -1424,6 +1541,29 @@
 
     dom.listModal.addEventListener('click', (e) => {
       if (e.target === dom.listModal) closeListModal();
+    });
+
+    dom.drawnPasswordInput.addEventListener('input', () => {
+      const hasValue = dom.drawnPasswordInput.value.trim().length > 0;
+      dom.confirmDrawnAuthBtn.disabled = !hasValue;
+      dom.drawnPasswordInput.classList.remove('border-crimson-500');
+      dom.drawnPasswordInput.classList.add('border-gold-400/35');
+      dom.drawnPasswordHint.textContent = "Inserisci la password per accedere all'elenco";
+      dom.drawnPasswordHint.className = 'mt-1.5 text-xs text-amber-100/65 text-center';
+    });
+
+    dom.drawnPasswordInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        submitDrawnAuth();
+      }
+    });
+
+    dom.cancelDrawnAuthBtn.addEventListener('click', closeDrawnAuthModal);
+    dom.confirmDrawnAuthBtn.addEventListener('click', submitDrawnAuth);
+
+    dom.drawnAuthModal.addEventListener('click', (e) => {
+      if (e.target === dom.drawnAuthModal) closeDrawnAuthModal();
     });
 
     dom.resetTriggerBtn.addEventListener('click', openResetModal);
@@ -1444,7 +1584,9 @@
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        if (!dom.resetModal.classList.contains('hidden')) {
+        if (!dom.drawnAuthModal.classList.contains('hidden')) {
+          closeDrawnAuthModal();
+        } else if (!dom.resetModal.classList.contains('hidden')) {
           closeResetModal();
         } else if (!dom.listModal.classList.contains('hidden')) {
           closeListModal();
