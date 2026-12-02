@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Secret Santa • Pesca</title>
+
+  <!-- Caricamento Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Caricamento Google Fonts: Fraunces per i titoli festivi e Plus Jakarta Sans per l'interfaccia -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <script>
+    // Configurazione personalizzata di Tailwind con palette natalizia profonda e oro caldo
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Fraunces', 'Georgia', 'serif'],
+            sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            pine: {
+              950: '#071410',
+              900: '#0b1d18',
+              800: '#143329',
+              700: '#1d473a',
+            },
+            crimson: {
+              900: '#4a0b15',
+              800: '#7a1423',
+              700: '#991829',
+              600: '#b91c2e',
+              500: '#d62839',
+            },
+            gold: {
+              200: '#fce8a6',
+              300: '#f5d061',
+              400: '#e5bc44',
+              500: '#d4af37',
+              600: '#b08b1e',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Stili di base e sfondo invernale festivo */
+    :root {
+      color-scheme: dark;
+    }
+
+    html,
+    body {
+      min-height: 100dvh;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      background-color: #0b1d18;
+      background-image:
+        radial-gradient(circle at 50% 35%, rgba(185, 28, 46, 0.22) 0%, rgba(20, 51, 41, 0.35) 45%, rgba(7, 20, 16, 0.96) 100%),
+        radial-gradient(circle at 15% 15%, rgba(245, 208, 97, 0.10) 0%, transparent 35%),
+        radial-gradient(circle at 85% 80%, rgba(122, 20, 35, 0.24) 0%, transparent 45%);
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    }
+
+    /* Canvas della neve in sottofondo */
+    #snow-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Lucine natalizie decorative in alto */
+    .string-lights {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 42px;
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 10;
+      padding: 0 12px;
+    }
+
+    .string-lights::before {
+      content: '';
+      position: absolute;
+      top: 6px;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(245, 208, 97, 0.35), rgba(245, 208, 97, 0.55), rgba(245, 208, 97, 0.35), transparent);
+    }
+
+    .bulb {
+      position: relative;
+      top: 6px;
+      width: 10px;
+      height: 15px;
+      border-radius: 50% 50% 45% 45%;
+      transform-origin: top center;
+      animation: bulb-glow 2.4s ease-in-out infinite alternate;
+    }
+
+    .bulb::before {
+      content: '';
+      position: absolute;
+      top: -3px;
+      left: 2px;
+      width: 6px;
+      height: 4px;
+      background: #2b3a34;
+      border-radius: 2px;
+    }
+
+    .bulb:nth-child(3n + 1) {
+      background: #f5d061;
+      box-shadow: 0 4px 14px rgba(245, 208, 97, 0.75);
+      animation-delay: 0s;
+    }
+
+    .bulb:nth-child(3n + 2) {
+      background: #ef4444;
+      box-shadow: 0 4px 14px rgba(239, 68, 68, 0.75);
+      animation-delay: 0.7s;
+    }
+
+    .bulb:nth-child(3n) {
+      background: #34d399;
+      box-shadow: 0 4px 14px rgba(52, 211, 153, 0.65);
+      animation-delay: 1.4s;
+    }
+
+    @keyframes bulb-glow {
+      0% {
+        opacity: 0.65;
+        transform: rotate(-3deg) scale(0.96);
+      }
+      100% {
+        opacity: 1;
+        transform: rotate(3deg) scale(1.05);
+      }
+    }
+
+    /* Pulsante circolare principale PESCA a tema pallina/sigillo natalizio */
+    .pesca-btn {
+      width: min(64vmin, 430px);
+      height: min(64vmin, 430px);
+      border-radius: 9999px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      background:
+        radial-gradient(circle at 30% 24%, rgba(255, 240, 196, 0.34) 0%, rgba(255, 255, 255, 0) 42%),
+        radial-gradient(circle at 50% 55%, #b91c2e 0%, #7a1423 68%, #470812 100%);
+      border: 4px solid #f5d061;
+      box-shadow:
+        0 0 0 8px rgba(245, 208, 97, 0.14),
+        0 0 45px rgba(214, 40, 57, 0.45),
+        0 24px 60px rgba(0, 0, 0, 0.65),
+        inset 0 4px 18px rgba(255, 232, 163, 0.35),
+        inset 0 -14px 28px rgba(34, 4, 9, 0.75);
+      transition:
+        transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.3s ease,
+        filter 0.25s ease;
+      animation: ornament-float 4.2s ease-in-out infinite;
+    }
+
+    /* Anello ornamentale interno dorato */
+    .pesca-btn::before {
+      content: '';
+      position: absolute;
+      inset: 12px;
+      border-radius: 9999px;
+      border: 1.5px dashed rgba(245, 208, 97, 0.55);
+      pointer-events: none;
+      transition: transform 0.6s ease;
+    }
+
+    /* Riflesso lucido superiore */
+    .pesca-btn::after {
+      content: '';
+      position: absolute;
+      top: 8%;
+      left: 16%;
+      width: 68%;
+      height: 32%;
+      border-radius: 9999px;
+      background: linear-gradient(180deg, rgba(255, 250, 230, 0.28) 0%, rgba(255, 250, 230, 0) 100%);
+      pointer-events: none;
+      transform: rotate(-8deg);
+    }
+
+    .pesca-btn:hover:not(:disabled) {
+      transform: scale(1.035);
+      box-shadow:
+        0 0 0 11px rgba(245, 208, 97, 0.22),
+        0 0 65px rgba(245, 208, 97, 0.35),
+        0 0 60px rgba(214, 40, 57, 0.6),
+        0 28px 68px rgba(0, 0, 0, 0.7),
+        inset 0 4px 22px rgba(255, 238, 180, 0.45),
+        inset 0 -14px 28px rgba(34, 4, 9, 0.75);
+    }
+
+    .pesca-btn:hover:not(:disabled)::before {
+      transform: rotate(35deg);
+    }
+
+    .pesca-btn:active:not(:disabled) {
+      transform: scale(0.965);
+    }
+
+    .pesca-btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.72;
+      animation: none;
+    }
+
+    .pesca-btn.is-rolling {
+      animation: ornament-shake 0.16s linear infinite;
+      box-shadow:
+        0 0 0 14px rgba(245, 208, 97, 0.28),
+        0 0 80px rgba(245, 208, 97, 0.5),
+        0 24px 65px rgba(0, 0, 0, 0.75),
+        inset 0 4px 24px rgba(255, 240, 190, 0.55);
+    }
+
+    @keyframes ornament-float {
+      0%,
+      100% {
+        transform: translateY(0px);
+      }
+      50% {
+        transform: translateY(-7px);
+      }
+    }
+
+    @keyframes ornament-shake {
+      0% {
+        transform: translate(0, 0) rotate(0deg) scale(1.02);
+      }
+      25% {
+        transform: translate(-2px, 1px) rotate(-1.2deg) scale(1.03);
+      }
+      50% {
+        transform: translate(2px, -1px) rotate(1.2deg) scale(1.02);
+      }
+      75% {
+        transform: translate(-1px, -2px) rotate(-0.8deg) scale(1.03);
+      }
+      100% {
+        transform: translate(0, 0) rotate(0deg) scale(1.02);
+      }
+    }
+
+    /* Animazione apparizione card estratto */
+    @keyframes reveal-pop {
+      0% {
+        opacity: 0;
+        transform: scale(0.88) translateY(16px);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    .animate-reveal {
+      animation: reveal-pop 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Scrollbar elegante per i drawer/modali */
+    .custom-scroll::-webkit-scrollbar {
+      width: 7px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(11, 29, 24, 0.5);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(245, 208, 97, 0.35);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(245, 208, 97, 0.55);
+    }
+  </style>
+</head>
+<body class="text-amber-50 selection:bg-gold-400 selection:text-pine-950">
+  <!-- Canvas per la neve natalizia animata -->
+  <canvas id="snow-canvas" aria-hidden="true"></canvas>
+
+  <!-- Filo di lucine natalizie decorative -->
+  <div class="string-lights" aria-hidden="true">
+    <span class="bulb"></span>
+    <span class="bulb"></span>
+    <span class="bulb"></span>
+    <span class="bulb"></span>
+    <span class="bulb"></span>
+    <span class="bulb"></span>
+    <span class="bulb"></span>
+    <span class="bulb"></span>
+    <span class="bulb"></span>
+    <span class="bulb"></span>
+    <span class="bulb"></span>
+    <span class="bulb"></span>
+  </div>
+
+  <!-- Contenitore principale dell'applicazione -->
+  <div class="relative z-10 min-h-dvh flex flex-col justify-between">
+    <!-- Barra superiore compatta ed elegante -->
+    <header class="w-full max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-2 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div
+          class="w-10 h-10 rounded-full bg-crimson-800/80 border border-gold-400/50 flex items-center justify-center shadow-lg shadow-black/40"
+          aria-hidden="true"
+        >
+          <!-- Icona stella/albero natalizio SVG -->
+          <svg class="w-5 h-5 text-gold-300" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2L14.8 8.2L21.5 9L16.4 13.5L18 20.1L12 16.6L6 20.1L7.6 13.5L2.5 9L9.2 8.2L12 2Z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-display text-lg sm:text-xl font-bold tracking-tight text-gold-200 leading-none">
+            Secret Santa • Pesca
+          </h1>
+          <p class="text-xs text-amber-100/70 mt-1">
+            Estrazione natalizia a eliminazione diretta
+          </p>
+        </div>
+      </div>
+
+      <!-- Contatore rimasti e pulsanti di controllo -->
+      <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+        <div
+          id="remaining-badge"
+          class="px-3.5 py-2 rounded-full bg-pine-800/85 border border-gold-400/35 text-xs sm:text-sm font-semibold text-gold-200 shadow-md backdrop-blur-md"
+        >
+          Rimasti: <span id="remaining-count" class="text-gold-300 font-extrabold">86</span> / <span id="total-count">86</span>
+        </div>
+
+        <button
+          id="open-drawn-btn"
+          type="button"
+          class="px-3.5 py-2 rounded-full bg-pine-800/80 hover:bg-pine-700/90 active:scale-95 border border-gold-400/30 text-xs sm:text-sm font-semibold text-amber-100 transition inline-flex items-center gap-1.5 cursor-pointer backdrop-blur-md"
+        >
+          <span>Estratti</span>
+          <span id="drawn-count-pill" class="px-1.5 py-0.5 rounded-full bg-crimson-700 text-gold-200 text-xs font-bold">0</span>
+        </button>
+
+        <button
+          id="open-remaining-btn"
+          type="button"
+          class="px-3.5 py-2 rounded-full bg-pine-800/80 hover:bg-pine-700/90 active:scale-95 border border-amber-100/20 text-xs sm:text-sm font-semibold text-amber-100/90 transition inline-flex items-center gap-1.5 cursor-pointer backdrop-blur-md"
+        >
+          <span>Lista rimasti</span>
+        </button>
+
+        <button
+          id="reset-trigger-btn"
+          type="button"
+          class="px-3.5 py-2 rounded-full bg-crimson-900/75 hover:bg-crimson-800 active:scale-95 border border-crimson-500/40 text-xs sm:text-sm font-semibold text-rose-100 transition cursor-pointer backdrop-blur-md"
+          title="Ricomincia l'estrazione da capo"
+        >
+          Reset
+        </button>
+      </div>
+    </header>
+
+    <!-- Area centrale con il grande pulsante circolare PESCA -->
+    <main class="flex-1 flex flex-col items-center justify-center px-4 py-6 text-center">
+      <!-- Etichetta di stato / nome in rotazione durante la pesca -->
+      <div class="mb-6 sm:mb-8 min-h-[4.25rem] flex flex-col items-center justify-center">
+        <p id="status-kicker" class="text-xs sm:text-sm uppercase tracking-[0.22em] text-gold-300/90 font-semibold">
+          Pronti per il sorteggio?
+        </p>
+        <div
+          id="rolling-readout"
+          class="mt-1.5 font-display text-2xl sm:text-3xl font-bold text-amber-50 min-h-[2.25rem] flex items-center justify-center transition-all"
+          aria-live="polite"
+        >
+          Tocca il cerchio per pescare
+        </div>
+      </div>
+
+      <!-- Pulsante circolare centrale PESCA -->
+      <button
+        id="pesca-btn"
+        type="button"
+        class="pesca-btn group focus:outline-none focus-visible:ring-4 focus-visible:ring-gold-300"
+        aria-label="Pesca un nome casuale per il Secret Santa"
+      >
+        <span class="text-[11px] sm:text-xs uppercase tracking-[0.28em] text-gold-200/90 font-bold mb-1">
+          Secret Santa
+        </span>
+        <span class="font-display text-4xl sm:text-6xl font-extrabold tracking-wider text-gold-200 drop-shadow-[0_3px_10px_rgba(0,0,0,0.65)] group-hover:text-white transition-colors">
+          PESCA
+        </span>
+        <span class="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/25 border border-gold-300/35 text-[11px] sm:text-xs font-semibold text-gold-200">
+          <span id="btn-sub-count">86 disponibili</span>
+        </span>
+      </button>
+
+      <!-- Scheda in linea del nome appena pescato (senza modale/animazione finale) -->
+      <div
+        id="current-drawn-card"
+        class="hidden mt-7 max-w-md w-full rounded-3xl bg-pine-800/85 border border-gold-400/45 p-5 shadow-xl backdrop-blur-md"
+        aria-live="polite"
+      >
+        <p class="text-[11px] uppercase tracking-[0.2em] text-emerald-300 font-semibold">
+          Estratto e rimosso dalla lista
+        </p>
+        <p id="current-drawn-name" class="mt-1 font-display text-2xl sm:text-3xl font-extrabold text-white">
+          —
+        </p>
+        <div id="current-drawn-ig" class="mt-2.5"></div>
+      </div>
+
+      <!-- Messaggio di completamento quando non restano più partecipanti -->
+      <div
+        id="completed-banner"
+        class="hidden mt-7 max-w-md w-full rounded-3xl bg-pine-800/90 border border-gold-400/50 p-6 shadow-2xl backdrop-blur-md"
+      >
+          <div class="min-w-0">
+            <span class="block text-[11px] uppercase tracking-wider text-gold-300/80 font-semibold">
+              Ultimo estratto (rimosso dalla lista)
+            </span>
+            <span id="last-drawn-text" class="block text-sm sm:text-base font-bold text-amber-50 truncate">
+              —
+            </span>
+          </div>
+          <span class="shrink-0 text-xs font-semibold text-gold-300 underline underline-offset-2">
+            Dettagli
+          </span>
+        </button>
+      </div>
+
+      <!-- Messaggio di completamento quando non restano più partecipanti -->
+      <div
+        id="completed-banner"
+        class="hidden mt-7 max-w-md w-full rounded-3xl bg-pine-800/90 border border-gold-400/50 p-6 shadow-2xl backdrop-blur-md animate-reveal"
+      >
+        <p class="font-display text-2xl font-bold text-gold-300">
+          Tutti i nomi sono stati estratti! 🎄
+        </p>
+        <p class="text-sm text-amber-100/80 mt-2">
+          Hai completato la pesca di tutti i partecipanti. Puoi rivedere l'elenco completo o avviare un nuovo sorteggio.
+        </p>
+        <div class="mt-5 flex flex-wrap items-center justify-center gap-3">
+          <button
+            id="completed-view-drawn-btn"
+            type="button"
+            class="px-4 py-2.5 rounded-xl bg-pine-700 hover:bg-pine-600 text-gold-200 font-bold text-sm border border-gold-400/35 transition cursor-pointer"
+          >
+            Vedi estratti
+          </button>
+          <button
+            id="completed-reset-btn"
+            type="button"
+            class="px-5 py-2.5 rounded-xl bg-crimson-700 hover:bg-crimson-600 text-white font-bold text-sm border border-gold-300/30 transition cursor-pointer"
+          >
+            Nuova pesca
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Piè di pagina discreto -->
+    <footer class="w-full max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-amber-100/60">
+      <span>Ogni nome estratto viene rimosso automaticamente dalla lista.</span>
+      <span>Secret Santa • Estrazione riservata</span>
+    </footer>
+  </div>
+
+  <!-- DRAWER / MODALE LISTA ESTRATTI E RIMASTI -->
+  <div
+    id="list-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-end bg-black/70 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="list-modal-title"
+  >
+    <div
+      class="w-full max-w-lg h-full sm:h-[96dvh] sm:mr-2 sm:rounded-3xl bg-pine-900 border border-gold-400/35 flex flex-col shadow-2xl overflow-hidden animate-reveal"
+    >
+      <!-- Intestazione drawer -->
+      <div class="px-5 py-4 border-b border-gold-400/20 flex items-center justify-between bg-pine-950/60">
+        <div>
+          <h3 id="list-modal-title" class="font-display text-xl font-bold text-gold-200">
+            Registro Secret Santa
+          </h3>
+          <p id="list-modal-subtitle" class="text-xs text-amber-100/70 mt-0.5">
+            Cronologia delle estrazioni effettuate
+          </p>
+        </div>
+        <button
+          id="close-list-modal-btn"
+          type="button"
+          class="w-9 h-9 rounded-full bg-pine-800 hover:bg-pine-700 text-amber-100 flex items-center justify-center border border-gold-400/25 transition cursor-pointer"
+          aria-label="Chiudi elenco"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- Schede tab Estratti / Rimasti -->
+      <div class="grid grid-cols-2 p-2 m-4 mb-0 rounded-2xl bg-pine-950/80 border border-gold-400/20 gap-1.5">
+        <button
+          id="tab-drawn-btn"
+          type="button"
+          class="py-2 px-3 rounded-xl text-xs sm:text-sm font-bold bg-crimson-700 text-white shadow transition cursor-pointer"
+        >
+          Estratti (<span id="tab-drawn-count">0</span>)
+        </button>
+        <button
+          id="tab-remaining-btn"
+          type="button"
+          class="py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold text-amber-100/75 hover:text-white transition cursor-pointer"
+        >
+          Rimasti (<span id="tab-remaining-count">86</span>)
+        </button>
+      </div>
+
+      <!-- Contenuto scorrevole -->
+      <div id="list-modal-body" class="flex-1 overflow-y-auto p-5 custom-scroll space-y-2.5">
+        <!-- Popolato dinamicamente via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE DI CONFERMA RESET (senza usare confirm() o alert()) -->
+  <div
+    id="reset-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="reset-modal-title"
+  >
+    <div class="w-full max-w-sm rounded-3xl bg-pine-900 border border-gold-400/40 p-6 text-center shadow-2xl animate-reveal">
+      <h3 id="reset-modal-title" class="font-display text-2xl font-bold text-gold-200">
+        Riavviare la pesca?
+      </h3>
+      <p class="mt-2 text-sm text-amber-100/80">
+        Tutti i nomi già estratti torneranno disponibili e la cronologia verrà azzerata.
+      </p>
+      <div class="mt-6 flex items-center justify-center gap-3">
+        <button
+          id="cancel-reset-btn"
+          type="button"
+          class="flex-1 py-2.5 px-4 rounded-xl bg-pine-800 hover:bg-pine-700 text-amber-100 font-semibold text-sm border border-gold-400/25 transition cursor-pointer"
+        >
+          Annulla
+        </button>
+        <button
+          id="confirm-reset-btn"
+          type="button"
+          class="flex-1 py-2.5 px-4 rounded-xl bg-crimson-600 hover:bg-crimson-500 text-white font-bold text-sm transition cursor-pointer"
+        >
+          Sì, ricomincia
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Lista completa dei partecipanti estratta dal file Excel fornito.
+     * Ogni elemento contiene: id, nome, cognome, ig (tag Instagram senza '@', oppure stringa vuota).
+     */
+    const INITIAL_PARTICIPANTS = [
+      { id: 1, nome: "Jagoda", cognome: "Imparato", ig: "_.jastemjago._" },
+      { id: 2, nome: "Federico", cognome: "Vasso", ig: "__feed.e_" },
+      { id: 3, nome: "Tommaso", cognome: "Croce", ig: "" },
+      { id: 4, nome: "Abdessamad", cognome: "Khchine", ig: "_smd1092_" },
+      { id: 5, nome: "Giulia", cognome: "Soldatini", ig: "giuliasoldatini" },
+      { id: 6, nome: "Livio", cognome: "De Rosa", ig: "livio_de_rosa" },
+      { id: 7, nome: "Alessandra", cognome: "Avino", ig: "alessandra.avinoo" },
+      { id: 8, nome: "Francesco", cognome: "Fabbricatore", ig: "il_fabbry" },
+      { id: 9, nome: "Carmela", cognome: "Russo", ig: "carmerusso_" },
+      { id: 10, nome: "Cesara", cognome: "Gaeta", ig: "cesare.gaeta_" },
+      { id: 11, nome: "Domenico", cognome: "Micari", ig: "domenico_mic" },
+      { id: 12, nome: "Emanuele", cognome: "D'Angelo", ig: "emanuele.dang" },
+      { id: 13, nome: "Federico", cognome: "Capuano", ig: "_federico.capuano_" },
+      { id: 14, nome: "Annamaria", cognome: "Conte", ig: "annamariaconte_" },
+      { id: 15, nome: "Silvia", cognome: "Rinaldi", ig: "ichbinkolibri" },
+      { id: 16, nome: "Giada", cognome: "Casale", ig: "giad_csl" },
+      { id: 17, nome: "Francesco Pio", cognome: "Capacchione", ig: "_francesco.c" },
+      { id: 18, nome: "Fabio", cognome: "Iannuzzella", ig: "_flaman_" },
+      { id: 19, nome: "Antonino", cognome: "D'Ambrosio", ig: "" },
+      { id: 20, nome: "Miriam", cognome: "Bernardi", ig: "_miriam_bernardi_" },
+      { id: 21, nome: "Alisia", cognome: "Romano", ig: "alisiaromano_" },
+      { id: 22, nome: "Siljana", cognome: "Ymeri", ig: "_.https.syl._" },
+      { id: 23, nome: "Antonio", cognome: "Alfano", ig: "antonio_alfano__" },
+      { id: 24, nome: "Maria Luisa", cognome: "Coppola", ig: "mericopp_" },
+      { id: 25, nome: "Daniele", cognome: "Del Genio", ig: "__ddg__" },
+      { id: 26, nome: "Giovanni", cognome: "Mellone", ig: "" },
+      { id: 27, nome: "Alessandro", cognome: "Urti", ig: "Aleurti_" },
+      { id: 28, nome: "Rosa", cognome: "Erra", ig: "rosaerra2" },
+      { id: 29, nome: "Matteo", cognome: "Ferrandico", ig: "matteoferrandico_" },
+      { id: 30, nome: "Francesca", cognome: "Caso", ig: "francesca_caso__" },
+      { id: 31, nome: "Gennaro", cognome: "Memoli", ig: "gennaromemoli" },
+      { id: 32, nome: "Gennaro", cognome: "Sica", ig: "gens.204" },
+      { id: 33, nome: "Alessandro", cognome: "Caruso", ig: "caruso__ale" },
+      { id: 34, nome: "Antonio", cognome: "Gaglione", ig: "_antoniagaglione" },
+      { id: 35, nome: "Simone Pio", cognome: "Mascolo", ig: "simone07.m_" },
+      { id: 36, nome: "Don Nirmala", cognome: "Disanayaka", ig: "nd._.nirma" },
+      { id: 37, nome: "Luca", cognome: "Castaldi", ig: "castaldil" },
+      { id: 38, nome: "Alessandro", cognome: "Altieri", ig: "alessandro.altieri" },
+      { id: 39, nome: "Franccesco", cognome: "Spinelli", ig: "spinetfield" },
+      { id: 40, nome: "Gaia", cognome: "De Vuono", ig: "" },
+      { id: 41, nome: "Mariachiara", cognome: "Iandolo", ig: "" },
+      { id: 42, nome: "Marisol", cognome: "Cestari", ig: "marisol.sup" },
+      { id: 43, nome: "Antonio", cognome: "Santo", ig: "anso.mov" },
+      { id: 44, nome: "Angela", cognome: "Marotta", ig: ".angela.mrt." },
+      { id: 45, nome: "Ursula", cognome: "Iannone", ig: "ursula_iannone" },
+      { id: 46, nome: "Angelo", cognome: "Lorusso", ig: "" },
+      { id: 47, nome: "Marika", cognome: "De Riso", ig: "_.mmarikaaa._" },
+      { id: 48, nome: "Rodolfo", cognome: "Malfeo", ig: "_.rudyy.__" },
+      { id: 49, nome: "Alessandro", cognome: "Curcio", ig: "alessandrocurcio__" },
+      { id: 50, nome: "Alessandro", cognome: "Massaro", ig: "alex_max.24" },
+      { id: 51, nome: "Angela", cognome: "Sessa", ig: "" },
+      { id: 52, nome: "Marica", cognome: "Azzato", ig: "" },
+      { id: 53, nome: "Antonio", cognome: "Ferrara", ig: "antonioferrara06" },
+      { id: 54, nome: "Davide", cognome: "Valiante", ig: "" },
+      { id: 55, nome: "Pierpaolo", cognome: "Corcione", ig: "pier.corc" },
+      { id: 56, nome: "Ernesto", cognome: "Federico", ig: "ErnestoFederico" },
+      { id: 57, nome: "Giulia", cognome: "Longobardi", ig: "" },
+      { id: 58, nome: "Alessia", cognome: "Arciulo", ig: "ale.arciuolo" },
+      { id: 59, nome: "Angela", cognome: "Passeggiato", ig: "" },
+      { id: 60, nome: "Vincenzo", cognome: "Iannone", ig: "" },
+      { id: 61, nome: "Luigi", cognome: "Barbato", ig: "luigi.barbato" },
+      { id: 62, nome: "Nella", cognome: "Di Castagna", ig: "nelladc_" },
+      { id: 63, nome: "Aurelio", cognome: "Lucariello", ig: "aureliolucariello" },
+      { id: 64, nome: "Sebastiano", cognome: "Centore", ig: "__sebs.c" },
+      { id: 65, nome: "Sonia", cognome: "Sabatino", ig: "_sonia.sabatino_" },
+      { id: 66, nome: "Federico", cognome: "Raggio", ig: "_f.raggio_" },
+      { id: 67, nome: "Giovanna", cognome: "Vitelli", ig: "_vitelligiovanna_" },
+      { id: 68, nome: "Alba Rosa", cognome: "Cuoco", ig: "aeerrre" },
+      { id: 69, nome: "Vittorio", cognome: "Avella", ig: "vittorio.avella" },
+      { id: 70, nome: "Russo", cognome: "Orazio", ig: "orazio.russo._" },
+      { id: 71, nome: "Giulia", cognome: "Fucci", ig: "giuliaa._.a" },
+      { id: 72, nome: "Antonio", cognome: "Menale", ig: "menal_tony" },
+      { id: 73, nome: "Francesco", cognome: "Annecchiarico", ig: "_annecchiarico_" },
+      { id: 74, nome: "Liliana", cognome: "Del Duc", ig: "__delduca___" },
+      { id: 75, nome: "Antonia", cognome: "Pizza", ig: "antonia.pizza" },
+      { id: 76, nome: "Andreas", cognome: "Pandeli", ig: "_andreas.pandeli_" },
+      { id: 77, nome: "Yassin", cognome: "Tahiri", ig: "yoshii_beanie" },
+      { id: 78, nome: "Pietro", cognome: "Paolillo", ig: "pit.row" },
+      { id: 79, nome: "Irene", cognome: "Fierro", ig: "_irene_fierro_" },
+      { id: 80, nome: "Camilla", cognome: "Iorizzo", ig: "camilla_iorizzo" },
+      { id: 81, nome: "Ludovica", cognome: "Cavaliere", ig: "_ludovicacavaliere_" },
+      { id: 82, nome: "Samuel", cognome: "Avallone", ig: "samuel_avallone" },
+      { id: 83, nome: "Manuel", cognome: "Coppola", ig: "" },
+      { id: 84, nome: "Michelina", cognome: "Galeota", ig: "michi.galeota._" },
+      { id: 85, nome: "Francesco", cognome: "Micoloni", ig: "_fra_mic_" },
+      { id: 86, nome: "Francesco", cognome: "Grimaldi", ig: "fraa.grimaldi" },
+    ];
+
+    const STORAGE_KEY = 'secret_santa_pesca_state_v2';
+
+    /**
+     * Stato dell'applicazione:
+     * - remaining: array dei partecipanti ancora estraibili
+     * - drawn: array dei partecipanti già estratti (in ordine cronologico)
+     * - isSpinning: blocca doppi click durante l'animazione
+     * - activeTab: 'drawn' oppure 'remaining' nel drawer laterale
+     * - lastRevealed: ultimo estratto per poter riaprire la scheda
+     */
+    const state = {
+      remaining: [...INITIAL_PARTICIPANTS],
+      drawn: [],
+      isSpinning: false,
+      activeTab: 'drawn',
+      lastRevealed: null,
+    };
+
+    // Riferimenti agli elementi del DOM
+    const dom = {
+      remainingCount: document.getElementById('remaining-count'),
+      totalCount: document.getElementById('total-count'),
+      drawnCountPill: document.getElementById('drawn-count-pill'),
+      btnSubCount: document.getElementById('btn-sub-count'),
+      pescaBtn: document.getElementById('pesca-btn'),
+      statusKicker: document.getElementById('status-kicker'),
+      rollingReadout: document.getElementById('rolling-readout'),
+      currentDrawnCard: document.getElementById('current-drawn-card'),
+      currentDrawnName: document.getElementById('current-drawn-name'),
+      currentDrawnIg: document.getElementById('current-drawn-ig'),
+      completedBanner: document.getElementById('completed-banner'),
+      completedViewDrawnBtn: document.getElementById('completed-view-drawn-btn'),
+      completedResetBtn: document.getElementById('completed-reset-btn'),
+      listModal: document.getElementById('list-modal'),
+      listModalTitle: document.getElementById('list-modal-title'),
+      listModalSubtitle: document.getElementById('list-modal-subtitle'),
+      listModalBody: document.getElementById('list-modal-body'),
+      openDrawnBtn: document.getElementById('open-drawn-btn'),
+      openRemainingBtn: document.getElementById('open-remaining-btn'),
+      closeListModalBtn: document.getElementById('close-list-modal-btn'),
+      tabDrawnBtn: document.getElementById('tab-drawn-btn'),
+      tabRemainingBtn: document.getElementById('tab-remaining-btn'),
+      tabDrawnCount: document.getElementById('tab-drawn-count'),
+      tabRemainingCount: document.getElementById('tab-remaining-count'),
+      resetTriggerBtn: document.getElementById('reset-trigger-btn'),
+      resetModal: document.getElementById('reset-modal'),
+      cancelResetBtn: document.getElementById('cancel-reset-btn'),
+      confirmResetBtn: document.getElementById('confirm-reset-btn'),
+    };
+
+    /**
+     * Salva lo stato corrente (rimasti ed estratti) in localStorage per evitare
+     * perdite accidentali in caso di refresh della pagina.
+     */
+    function saveState() {
+      try {
+        const payload = {
+          remainingIds: state.remaining.map((p) => p.id),
+          drawnIds: state.drawn.map((p) => p.id),
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (err) {
+        // Ignora eventuali errori di quota o storage non disponibile
+      }
+    }
+
+    /**
+     * Ripristina lo stato da localStorage validando gli ID contro la lista iniziale.
+     */
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.remainingIds) || !Array.isArray(parsed.drawnIds)) return;
+
+        const byId = new Map(INITIAL_PARTICIPANTS.map((p) => [p.id, p]));
+        const seen = new Set();
+
+        const restoredDrawn = [];
+        for (const id of parsed.drawnIds) {
+          if (byId.has(id) && !seen.has(id)) {
+            seen.add(id);
+            restoredDrawn.push(byId.get(id));
+          }
+        }
+
+        const restoredRemaining = [];
+        for (const id of parsed.remainingIds) {
+          if (byId.has(id) && !seen.has(id)) {
+            seen.add(id);
+            restoredRemaining.push(byId.get(id));
+          }
+        }
+
+        // Se per qualche motivo mancano partecipanti (es. modifica manuale), li riallinea
+        for (const p of INITIAL_PARTICIPANTS) {
+          if (!seen.has(p.id)) {
+            restoredRemaining.push(p);
+          }
+        }
+
+        state.remaining = restoredRemaining;
+        state.drawn = restoredDrawn;
+        state.lastRevealed = restoredDrawn.length > 0 ? restoredDrawn[restoredDrawn.length - 1] : null;
+      } catch (err) {
+        // In caso di JSON corrotto mantiene lo stato iniziale completo
+      }
+    }
+
+    /**
+     * Formatta Nome e Cognome in modo pulito.
+     */
+    function formatFullName(person) {
+      return `${person.nome || ''} ${person.cognome || ''}`.trim();
+    }
+
+    /**
+     * Normalizza un handle Instagram rimuovendo eventuali "@" o spazi superflui.
+     */
+    function normalizeIgHandle(rawIg) {
+      if (!rawIg || typeof rawIg !== 'string') return '';
+      return rawIg.trim().replace(/^@+/, '');
+    }
+
+    /**
+     * Escapa i caratteri speciali HTML per evitare injection nell'inserimento dinamico.
+     */
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /**
+     * Aggiorna tutti i contatori, badge, stato del pulsante PESCA e banner.
+     */
+    function updateUI() {
+      const total = INITIAL_PARTICIPANTS.length;
+      const rem = state.remaining.length;
+      const drw = state.drawn.length;
+
+      dom.totalCount.textContent = String(total);
+      dom.remainingCount.textContent = String(rem);
+      dom.drawnCountPill.textContent = String(drw);
+      dom.tabDrawnCount.textContent = String(drw);
+      dom.tabRemainingCount.textContent = String(rem);
+
+      if (rem === 0) {
+        dom.btnSubCount.textContent = 'Esauriti';
+        dom.pescaBtn.disabled = true;
+        dom.statusKicker.textContent = 'Sorteggio completato';
+        dom.rollingReadout.textContent = 'Nessun nome rimasto';
+        dom.completedBanner.classList.remove('hidden');
+      } else {
+        dom.btnSubCount.textContent = rem === 1 ? '1 disponibile' : `${rem} disponibili`;
+        dom.pescaBtn.disabled = state.isSpinning;
+        dom.completedBanner.classList.add('hidden');
+        if (!state.isSpinning) {
+          dom.statusKicker.textContent = 'Pronti per il sorteggio?';
+          dom.rollingReadout.textContent = 'Tocca il cerchio per pescare';
+        }
+      }
+
+      if (state.lastRevealed) {
+        const cleanIg = normalizeIgHandle(state.lastRevealed.ig);
+        const fullName = formatFullName(state.lastRevealed);
+        dom.currentDrawnName.textContent = fullName;
+        if (cleanIg) {
+          const igUrl = `https://www.instagram.com/${encodeURIComponent(cleanIg)}/`;
+          dom.currentDrawnIg.innerHTML = `
+            <a
+              href="${igUrl}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-pine-950/75 hover:bg-pine-950 border border-gold-300/40 text-gold-200 font-semibold text-xs sm:text-sm transition"
+            >
+              <span>@${escapeHtml(cleanIg)}</span>
+            </a>
+          `;
+        } else {
+          dom.currentDrawnIg.innerHTML = `
+            <span class="inline-flex items-center px-3 py-1 rounded-full bg-pine-950/70 border border-amber-100/15 text-xs text-amber-100/60">
+              Instagram non presente
+            </span>
+          `;
+        }
+        dom.currentDrawnCard.classList.remove('hidden');
+      } else {
+        dom.currentDrawnCard.classList.add('hidden');
+        dom.currentDrawnName.textContent = '—';
+        dom.currentDrawnIg.innerHTML = '';
+      }
+    }
+
+    /**
+     * Avvia l'estrazione casuale con una breve animazione di rotazione rapida sui nomi rimanenti,
+     * quindi seleziona e rimuove il vincitore.
+     */
+    function handlePescaClick() {
+      if (state.isSpinning || state.remaining.length === 0) return;
+
+      state.isSpinning = true;
+      dom.pescaBtn.disabled = true;
+      dom.pescaBtn.classList.add('is-rolling');
+      dom.statusKicker.textContent = 'Pesca in corso...';
+
+      // Estrazione casuale uniforme tra i partecipanti ancora presenti
+      const winnerIndex = Math.floor(Math.random() * state.remaining.length);
+      const winner = state.remaining[winnerIndex];
+
+      // Animazione veloce di anteprima sui nomi in lista
+      const totalSteps = 16;
+      let step = 0;
+      let delay = 45;
+
+      function spinTick() {
+        const previewPerson =
+          state.remaining[Math.floor(Math.random() * state.remaining.length)] || winner;
+        dom.rollingReadout.textContent = formatFullName(previewPerson);
+
+        step += 1;
+        if (step < totalSteps) {
+          delay = Math.round(delay * 1.07);
+          setTimeout(spinTick, delay);
+        } else {
+          finalizeExtraction(winnerIndex, winner);
+        }
+      }
+
+      spinTick();
+    }
+
+    /**
+     * Completa l'estrazione: rimuove il partecipante dalla lista dei rimasti,
+     * lo aggiunge agli estratti, salva in localStorage e aggiorna la schermata.
+     */
+    function finalizeExtraction(winnerIndex, winner) {
+      // Rimuove definitivamente il partecipante estratto dalla lista rimanente
+      state.remaining.splice(winnerIndex, 1);
+      state.drawn.push(winner);
+      state.lastRevealed = winner;
+      state.isSpinning = false;
+
+      saveState();
+      dom.pescaBtn.classList.remove('is-rolling');
+      updateUI();
+      if (!dom.listModal.classList.contains('hidden')) {
+        renderListModal();
+      }
+    }
+
+    /**
+     * Apre il drawer laterale sulla scheda richiesta ('drawn' o 'remaining').
+     */
+    function openListModal(tab) {
+      state.activeTab = tab;
+      syncTabStyles();
+      renderListModal();
+      dom.listModal.classList.remove('hidden');
+      dom.listModal.classList.add('flex');
+    }
+
+    function closeListModal() {
+      dom.listModal.classList.add('hidden');
+      dom.listModal.classList.remove('flex');
+    }
+
+    function syncTabStyles() {
+      const isDrawn = state.activeTab === 'drawn';
+      dom.tabDrawnBtn.className = isDrawn
+        ? 'py-2 px-3 rounded-xl text-xs sm:text-sm font-bold bg-crimson-700 text-white shadow transition cursor-pointer'
+        : 'py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold text-amber-100/75 hover:text-white transition cursor-pointer';
+
+      dom.tabRemainingBtn.className = !isDrawn
+        ? 'py-2 px-3 rounded-xl text-xs sm:text-sm font-bold bg-pine-700 text-gold-200 shadow transition cursor-pointer'
+        : 'py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold text-amber-100/75 hover:text-white transition cursor-pointer';
+    }
+
+    /**
+     * Aggiorna il contenuto del drawer con gli estratti oppure i partecipanti ancora in lista.
+     */
+    function renderListModal() {
+      if (state.activeTab === 'drawn') {
+        dom.listModalSubtitle.textContent = 'Nomi già estratti e rimossi dalla pesca';
+        dom.listModalBody.innerHTML = '';
+
+        if (state.drawn.length === 0) {
+          dom.listModalBody.innerHTML = `
+            <div class="text-center py-12 px-4 text-amber-100/60 text-sm">
+              Non è stato ancora estratto nessun nome. Tocca <strong class="text-gold-300">PESCA</strong> per iniziare!
+            </div>
+          `;
+          return;
+        }
+
+        // Mostra dal più recente al primo estratto
+        const reversed = [...state.drawn].reverse();
+        reversed.forEach((person, idx) => {
+          const drawNumber = state.drawn.length - idx;
+          const cleanIg = normalizeIgHandle(person.ig);
+          const row = document.createElement('div');
+          row.className =
+            'flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-pine-800/75 border border-gold-400/20';
+          row.innerHTML = `
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-7 h-7 rounded-full bg-crimson-800 border border-gold-300/35 text-gold-200 text-xs font-extrabold flex items-center justify-center shrink-0">
+                ${drawNumber}
+              </span>
+              <div class="min-w-0">
+                <p class="font-bold text-sm text-white truncate">${escapeHtml(formatFullName(person))}</p>
+                <p class="text-xs ${cleanIg ? 'text-gold-300' : 'text-amber-100/45'} truncate">
+                  ${cleanIg ? `@${escapeHtml(cleanIg)}` : 'Nessun Instagram'}
+                </p>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-pine-950/70 text-[11px] font-semibold text-emerald-300/90 shrink-0">
+              Estratto
+            </span>
+          `;
+          dom.listModalBody.appendChild(row);
+        });
+      } else {
+        dom.listModalSubtitle.textContent = 'Partecipanti ancora presenti nel cappello del Secret Santa';
+        dom.listModalBody.innerHTML = '';
+
+        if (state.remaining.length === 0) {
+          dom.listModalBody.innerHTML = `
+            <div class="text-center py-12 px-4 text-gold-300 font-display text-lg">
+              Tutti i nomi sono stati estratti! 🎄
+            </div>
+          `;
+          return;
+        }
+
+        for (const person of state.remaining) {
+          const cleanIg = normalizeIgHandle(person.ig);
+          const row = document.createElement('div');
+          row.className =
+            'flex items-center justify-between gap-3 p-3 rounded-2xl bg-pine-800/55 border border-amber-100/10';
+          row.innerHTML = `
+            <div class="min-w-0">
+              <p class="font-semibold text-sm text-amber-50 truncate">${escapeHtml(formatFullName(person))}</p>
+              <p class="text-xs ${cleanIg ? 'text-gold-300/80' : 'text-amber-100/40'} truncate">
+                ${cleanIg ? `@${escapeHtml(cleanIg)}` : 'Nessun Instagram'}
+              </p>
+            </div>
+            <span class="text-[11px] text-amber-100/55 shrink-0">In lista</span>
+          `;
+          dom.listModalBody.appendChild(row);
+        }
+      }
+    }
+
+    /**
+     * Apre e chiude la modale di conferma per il reset della pesca.
+     */
+    function openResetModal() {
+      dom.resetModal.classList.remove('hidden');
+      dom.resetModal.classList.add('flex');
+    }
+
+    function closeResetModal() {
+      dom.resetModal.classList.add('hidden');
+      dom.resetModal.classList.remove('flex');
+    }
+
+    function performReset() {
+      state.remaining = [...INITIAL_PARTICIPANTS];
+      state.drawn = [];
+      state.lastRevealed = null;
+      state.isSpinning = false;
+      saveState();
+      closeResetModal();
+      updateUI();
+      if (!dom.listModal.classList.contains('hidden')) {
+        renderListModal();
+      }
+    }
+
+    /**
+     * Animazione leggera e responsiva di fiocchi di neve su <canvas>.
+     */
+    function initSnowCanvas() {
+      const canvas = document.getElementById('snow-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      let width = 0;
+      let height = 0;
+      let flakes = [];
+
+      function createFlakes() {
+        const count = Math.min(95, Math.max(35, Math.floor((width * height) / 18000)));
+        flakes = Array.from({ length: count }, () => ({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: 1.2 + Math.random() * 2.8,
+          speedY: 0.45 + Math.random() * 1.15,
+          driftX: -0.35 + Math.random() * 0.7,
+          phase: Math.random() * Math.PI * 2,
+          alpha: 0.25 + Math.random() * 0.55,
+        }));
+      }
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        createFlakes();
+      }
+
+      function drawFrame(t) {
+        ctx.clearRect(0, 0, width, height);
+        for (const f of flakes) {
+          f.y += f.speedY;
+          f.x += f.driftX + Math.sin(t * 0.001 + f.phase) * 0.35;
+
+          if (f.y > height + 8) {
+            f.y = -8;
+            f.x = Math.random() * width;
+          }
+          if (f.x < -10) f.x = width + 10;
+          if (f.x > width + 10) f.x = -10;
+
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 248, 225, ${f.alpha})`;
+          ctx.fill();
+        }
+        requestAnimationFrame(drawFrame);
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+      requestAnimationFrame(drawFrame);
+    }
+
+    // Registrazione listener eventi
+    dom.pescaBtn.addEventListener('click', handlePescaClick);
+
+    dom.openDrawnBtn.addEventListener('click', () => openListModal('drawn'));
+    dom.openRemainingBtn.addEventListener('click', () => openListModal('remaining'));
+    dom.completedViewDrawnBtn.addEventListener('click', () => openListModal('drawn'));
+    dom.closeListModalBtn.addEventListener('click', closeListModal);
+
+    dom.tabDrawnBtn.addEventListener('click', () => {
+      state.activeTab = 'drawn';
+      syncTabStyles();
+      renderListModal();
+    });
+
+    dom.tabRemainingBtn.addEventListener('click', () => {
+      state.activeTab = 'remaining';
+      syncTabStyles();
+      renderListModal();
+    });
+
+    dom.listModal.addEventListener('click', (e) => {
+      if (e.target === dom.listModal) closeListModal();
+    });
+
+    dom.resetTriggerBtn.addEventListener('click', openResetModal);
+    dom.completedResetBtn.addEventListener('click', openResetModal);
+    dom.cancelResetBtn.addEventListener('click', closeResetModal);
+    dom.confirmResetBtn.addEventListener('click', performReset);
+
+    dom.resetModal.addEventListener('click', (e) => {
+      if (e.target === dom.resetModal) closeResetModal();
+    });
+
+    // Supporto tasto Esc per chiudere le modali aperte
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (!dom.resetModal.classList.contains('hidden')) {
+          closeResetModal();
+        } else if (!dom.listModal.classList.contains('hidden')) {
+          closeListModal();
+        }
+      }
+    });
+
+    // Avvio iniziale
+    loadState();
+    updateUI();
+    initSnowCanvas();
+  </script>
+</body>
+</html>
